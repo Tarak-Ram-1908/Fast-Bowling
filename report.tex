@@ -86,7 +86,8 @@ The delivery stride is the final stride before the ball is bowled.
 \textbf{Back foot contact (BFC)} is the frame the back foot lands to begin it.
 \textbf{Front foot contact (FFC)} is the frame the front foot lands and braces
 against the ground. \textbf{Ball release} is the frame the ball leaves the
-hand. At 120\,fps the whole stride spans roughly thirty frames, so one frame of
+hand. At 120\,fps the stride from BFC to release spans about forty frames (a
+median of 39 in our data), so one frame of
 error is 8.3\,ms.
 
 Every technique variable in the biomechanics literature is defined at one of
@@ -149,7 +150,7 @@ motion-capture laboratory.
 Markerless pose estimation from ordinary video is the obvious alternative, and
 it is maturing quickly. But OpenCap, which reconstructs 3D motion from two or
 more smartphones, recorded an RMSE of $17.61 \pm 7.72^\circ$ against marker-based
-capture on cricket bowling, with only 267 of 473 trials processed
+capture on cricket bowling, with only 217 of 473 trials processed
 successfully~\cite{abraham2025}. A scoping review of OpenCap
 validations~\cite{opencap2026} concludes that it performs \emph{most}
 accurately for sagittal-plane measurements. Cricket bowling is a hard case even
@@ -161,7 +162,7 @@ and cannot recover---a constraint that returns in Section~\ref{sec:limits}.
 \subsection{Bowling analysis from ordinary cameras}
 
 Four recent works analyse bowling from ordinary video. Marwah~\cite{marwah2025}
-uses MediaPipe on side-on smartphone video to compare the kinematics of
+uses MediaPipe on internet and smartphone video to compare the kinematics of
 professional and novice fast bowlers, but \emph{the ball-release frame is
 entered by hand} to align the clips; ball detection is listed as future work.
 Sutradhar et al.~\cite{illegal2026} screen for illegal actions by finding two
@@ -287,7 +288,7 @@ Four operations remove all of it.
 independently on each axis, so on a 16:9 frame equal numeric distances are
 unequal real distances. Multiplying $x$ by $W/H$ restores isotropy. Omitting
 this step distorts every computed angle; a true $45^\circ$ limb reads as
-approximately $68^\circ$.
+approximately $61^\circ$.
 
 \paragraph{Direction.} A straight line is fitted to the hip midpoint's
 horizontal position over the clip. A positive slope means left-to-right travel;
@@ -862,7 +863,8 @@ wrong number about a young athlete's injury risk is worse than an honest gap.
 M.~Portus, B.~Mason, B.~Elliott, M.~Pfitzner, and R.~Done,
 ``Technique factors related to ball release speed and trunk injuries in high
 performance cricket fast bowlers,''
-\emph{Sports Biomechanics}, vol.~3, no.~2, pp.~263--284, 2004.
+\emph{Sports Biomechanics}, vol.~3, no.~2, pp.~263--284, 2004,
+doi:10.1080/14763140408522845.
 
 \bibitem{worthington2010}
 P.~J.~Worthington,

@@ -1,0 +1,515 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{cite}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{../report/figures/}}
+
+\begin{document}
+
+\title{Phases, Not Frames: Detecting Delivery-Stride Events in Cricket Fast
+Bowling from a Single Uncalibrated Phone Camera}
+
+\author{
+\IEEEauthorblockN{Alahari Tarak Ram, Ponnangatti Bala Murugan, Vallipalli Lokesh Kumar,\\
+Bellala Parthasaradhi and Jagadeesh Kakarla}
+\IEEEauthorblockA{Department of Computer Science and Engineering\\
+\textit{Indian Institute of Information Technology, Design and Manufacturing, Kancheepuram}\\
+Chennai, India\\
+\{cs24b1031, cs24b1039, cs24b1046, cs24b1069\}@iiitdm.ac.in}
+}
+
+\maketitle
+
+\begin{abstract}
+Every biomechanical variable linked to fast-bowling injury and performance is
+defined at one of three instants: back foot contact (BFC), front foot contact
+(FFC) or ball release. Locating them normally requires a laboratory. We show
+that all three can be found automatically in side-on 120\,fps video from a
+single uncalibrated phone, with no markers. Because each delivery supplies only
+one positive frame per event, we instead train a classifier on delivery
+\emph{phases}, which have thousands of examples, and read the events off the
+edges of the predicted phase blocks. A torso-relative normalisation replaces
+camera calibration, and temporal window stacking supplies motion context. On
+268 deliveries from 24 bowlers under leave-one-bowler-out cross-validation, a
+random forest locates ball release within 3 frames (25\,ms) on 98.5\% of
+deliveries, with a mean error of 6.3\,ms, and FFC on 91.8\%. BFC, an event where
+the foot rolls rather than lands, reaches 59.0\%. Across seven models,
+per-frame accuracy and event accuracy rank models differently: a bidirectional
+LSTM that leads per-frame accuracy is the worst at FFC and the best at BFC.
+Eight kinematic variables measured at the detected instants on 262 legal
+deliveries are compared with published elite values. The largest differences, a
+stride 3.1 elite standard deviations short and a front knee that stays flexed at
+release, are roughly ten times larger than what event timing error can move
+them. The pipeline runs
+entirely in a web browser.
+\end{abstract}
+
+\begin{IEEEkeywords}
+cricket, fast bowling, precise event spotting, pose estimation, markerless
+motion analysis, sports biomechanics
+\end{IEEEkeywords}
+
+% =====================================================================
+\section{Introduction}
+
+Fast bowling carries the highest injury burden of any action in cricket, and
+lumbar stress fractures have been linked to measurable features of
+technique~\cite{portus2004}. Measuring that technique has so far required a
+motion-capture laboratory, so most developing bowlers receive no biomechanical
+feedback at all.
+
+The delivery stride is the final stride before the ball is bowled. Back foot
+contact (BFC) is the frame the back foot lands to begin it, front foot contact
+(FFC) is the frame the front foot lands and braces, and ball release is the
+frame the ball leaves the hand. At 120\,fps the stride from BFC to release spans
+about forty frames (a median of 39 in our data), so one frame of error is
+8.3\,ms. Every technique variable in the
+reference literature~\cite{worthington2010,portus2004} is defined at one of
+these instants, so finding them is the step on which every measurement
+depends.
+
+We ask whether the three instants can be located automatically in ordinary
+video from one uncalibrated phone, and whether variables measured at the
+detected instants are consistent with published elite values. Our
+contributions are:
+\begin{enumerate}
+  \item a reformulation of instantaneous event detection as per-frame phase
+        classification, with events recovered from predicted block edges;
+  \item a normalisation that removes camera distance, aspect ratio, direction
+        of travel and bowler handedness, making calibration unnecessary;
+  \item temporal window stacking, which cuts fragmented phase blocks from 25
+        to 4 and raises the rate at which both contacts are found by ten
+        percentage points;
+  \item a leave-one-bowler-out evaluation on 24 bowlers showing that
+        per-frame accuracy and event accuracy rank models differently;
+  \item a sensitivity analysis of what event timing error costs each
+        kinematic measurement, and an explicit statement of what one side-on
+        camera cannot recover.
+\end{enumerate}
+
+% =====================================================================
+\section{Related Work}
+
+\textit{Fast-bowling biomechanics.} Portus et al.~\cite{portus2004} found mean
+shoulder counter-rotation of $41^\circ$ in bowlers with lumbar stress fractures
+against $19^\circ$ in bowlers with no trunk injury. Worthington~\cite{worthington2010}
+established reference kinematics for twenty elite bowlers; his phase and
+variable definitions are used throughout this paper. Both studies used
+laboratory motion capture.
+
+\textit{Markerless capture.} OpenCap, which reconstructs 3D motion from two or
+more smartphones, recorded an RMSE of $17.61 \pm 7.72^\circ$ against
+marker-based capture on cricket bowling~\cite{abraham2025}, and a scoping
+review finds it most accurate for sagittal-plane measures~\cite{opencap2026}.
+Colyer et al.~\cite{colyer2018} set out what a single 2D view can and cannot
+recover.
+
+\textit{Bowling from ordinary video.} Marwah~\cite{marwah2025} compares
+professional and novice bowlers with MediaPipe on internet and smartphone video,
+but the release frame is entered by hand to align the clips, with ball detection
+left as future work. Sutradhar et al.~\cite{illegal2026} and
+Misbah-ur-Rehman et al.~\cite{misbah2025} screen for illegal actions and locate
+release and the arm-horizontal or stride-start instant, but neither detects
+FFC or reports timing error against hand marks. Jayaweerage et
+al.~\cite{jayaweerage2024} compare MediaPipe with OpenPose on action datasets and
+cricket footage and recommend MediaPipe for low-cost hardware.
+
+\textit{Precise event spotting.} A recent survey~\cite{pes2025} defines precise
+event spotting as finding the exact frame of an instantaneous event, evaluated
+within 0--2 frames. Its datasets span soccer, tennis, table tennis,
+basketball, badminton, figure skating, diving and gymnastics; cricket appears in
+none of them. None of the cricket systems above detects front foot contact,
+and none reports how close its detected instants come to hand-marked ones.
+
+% =====================================================================
+\section{Dataset}
+
+Twenty-five bowlers were filmed over two sessions in September and October
+2026, each side-on and perpendicular to the run-up, with one mobile phone at
+120\,fps and no calibration. Of 304 clips, 284 were usable; the rest were
+excluded for a recorded reason, most often a pose tracked onto a background
+person. Legality was annotated separately and 262 deliveries (92.3\%) were
+legal; all kinematic comparisons use these, because the elite reference
+describes legal actions. Twenty-two clips drifted between 115.6 and
+119.6\,fps; all timings assume 120\,fps, adding at most 3.7\% error.
+All bowlers gave verbal informed consent to be filmed and for their data to be
+used in this research, and recordings were made with the permission of the
+institute's physical education staff. No identifying information about
+participants is reported.
+
+Five boundary frames were marked per delivery with a purpose-built tool
+(run-up start, BFC, FFC, release, end of follow-through), working backwards
+from release, the most visually certain instant. These were expanded into
+per-frame phase labels following Worthington~\cite{worthington2010}, giving
+35{,}466 labelled frames.
+
+% =====================================================================
+\section{Method}
+
+\subsection{Events as phase boundaries}
+
+An event is a single frame; a phase is an interval. Learning an event directly
+gives one positive frame per delivery against hundreds of negatives, and the
+frame before release looks almost identical to release itself. We therefore
+label every frame with its phase, train on that, and read the events off the
+predicted blocks: BFC is the first frame of the \texttt{bfc\_phase} block, FFC
+the first frame of the \texttt{ffc\_phase} block, and release its last frame.
+Because only block \emph{edges} are read, errors in the middle of a block do
+not move an event, so per-frame accuracy and event accuracy need not agree
+(Section~\ref{sec:disagree}).
+
+\subsection{Pose and normalisation}
+
+MediaPipe Pose Landmarker (\texttt{heavy}) gives 33 landmarks per frame. Four
+operations then remove camera and bowler nuisance factors.
+\emph{Aspect correction} multiplies $x$ by $W/H$; without it a true $45^\circ$
+limb on a 16:9 frame reads as about $61^\circ$. \emph{Direction} is recovered by
+fitting a line to the hip midpoint's horizontal position and negating $x$ if
+the slope is negative. \emph{Body-relative coordinates}: with hip midpoint
+$\mathbf{h}$, shoulder midpoint $\mathbf{s}$ and torso length
+$T=\lVert\mathbf{s}-\mathbf{h}\rVert$, each landmark becomes
+$\mathbf{q}=(\mathbf{p}-\mathbf{h})/T$, removing position, camera distance and
+body size; this replaces calibration. \emph{Order statistics}: the leading leg is
+whichever ankle is further forward and the high arm whichever wrist is higher,
+so no feature refers to left or right and handedness disappears. The result is
+16 features: four joint angles, eight torso-relative distances and four
+orientations.
+
+\subsection{Window stacking}
+
+A single frame cannot show motion, yet a human finds FFC by seeing the foot
+stop. Each frame is given its neighbours' features at offsets
+$\pm1,\dots,\pm5$ and three difference channels,
+\begin{equation}
+f^{d1}_i=f_i-f_{i-1},\quad f^{d3}_i=f_i-f_{i-3},\quad
+f^{v}_i=\tfrac12(f_{i+1}-f_{i-1}),
+\end{equation}
+giving $16\times(1+10+3)=224$ columns. Windows are clamped at clip boundaries.
+This is a width-11 one-dimensional convolution with hand-set weights; a TCN
+that learns those weights is among the models compared.
+
+\subsection{Event extraction}
+
+Class probabilities are median-filtered over 9 frames, contiguous blocks are
+found, and the \texttt{bfc\_phase} and \texttt{ffc\_phase} blocks with highest
+combined confidence are chosen subject to the BFC block starting first. A clip
+with no block counts as a failure, so all rates are shares of all deliveries.
+
+\subsection{Validation}
+
+We use GroupKFold with the bowler as the group: each of 24 folds holds out one
+bowler entirely. Splitting by frame would put frames 8.3\,ms apart in both
+training and test sets and measure memorisation. One bowler, all of whose 16
+deliveries were judged illegal, was excluded. The exclusion was
+tested: a forest trained on the other 24 bowlers finds no FFC block at all in
+15 of his 16 clips. Event detection is therefore scored on 268 deliveries and
+training uses 27{,}840 frames.
+
+\subsection{Kinematic measurement}
+
+Eight variables are measured at the detected instants following Worthington's
+definitions~\cite{worthington2010} as far as one sagittal view allows. Lengths
+are converted from torso units to percent of standing height with Winter's
+segment ratio~\cite{winter1990}: shoulder at $0.818H$ and hip at $0.530H$, so
+the trunk spans $0.288H$ and $H$ cancels. Knee angle is signed so that a knee
+past straight reads above $180^\circ$, as in the reference data. Knee flexion is
+measured but not compared, because the reference takes it from front foot flat,
+which we do not detect.
+
+% =====================================================================
+\section{Results}
+
+\subsection{Event detection}
+
+\begin{table}[t]
+  \centering
+  \caption{Event detection, random forest, leave-one-bowler-out, as a share of
+  all 268 deliveries. Error is mean absolute error over detected deliveries.}
+  \label{tab:events}
+  \footnotesize
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{lrrrrr}
+    \toprule
+    Event & Error (fr) & Error (ms) & $\le$1 fr & $\le$3 fr & $\le$5 fr \\
+    \midrule
+    Release & 0.76 & 6.3  & 86.6\% & 98.5\% & 99.6\% \\
+    FFC     & 1.53 & 12.7 & 59.3\% & 91.8\% & 98.9\% \\
+    BFC     & 3.54 & 29.5 & 25.7\% & 59.0\% & 78.7\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.8\columnwidth]{fig2_tolerance.png}
+  \caption{Event detection rate against tolerance. The curves separate in the
+  order release, FFC, BFC, which is the order of how sharply each event is
+  defined in the video.}
+  \label{fig:tolerance}
+\end{figure}
+
+Table~\ref{tab:events} and Fig.~\ref{fig:tolerance} give the results. Release
+is found within 3 frames on 98.5\% of deliveries with a mean error of 6.3\,ms,
+and FFC on 91.8\%. BFC reaches 59.0\%, and both contacts fall within 3 frames on
+53.0\% (142 of 268). The ordering is physical: the ball visibly leaves the hand,
+the front foot brakes sharply, and the back foot rolls through rather than
+arriving. Gait analysis shows the same pattern in human annotators, whose limits
+of agreement are 24\,ms for heel strike but 72--80\,ms for heel-off and flat
+foot~\cite{gait2022}, the events where the foot rolls.
+
+\subsection{Window stacking ablation}
+
+\begin{table}[t]
+  \centering
+  \caption{Window stacking ablation (random forest, identical folds, 268
+  deliveries).}
+  \label{tab:ablation}
+  \footnotesize
+  \begin{tabular}{lrr}
+    \toprule
+     & 16 features & 224 stacked \\
+    \midrule
+    Per-frame accuracy & 80.0\% & \textbf{85.2\%} \\
+    Release within 3 frames & 94.4\% & \textbf{98.5\%} \\
+    FFC within 3 frames & 88.1\% & \textbf{91.8\%} \\
+    BFC within 3 frames & 51.1\% & \textbf{59.0\%} \\
+    Both contacts within 3 frames & 42.5\% & \textbf{53.0\%} \\
+    Mean release error (ms) & 8.4 & \textbf{6.3} \\
+    Fragmented phase blocks & 25 & \textbf{4} \\
+    Clips with no block found & 2 & \textbf{1} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Table~\ref{tab:ablation} compares the pipeline with and without the window.
+Every measure improves. The largest effect is on fragmentation, the failure
+that breaks event extraction outright because a block split in two has no
+single edge to read: fragmented blocks fall from 25 to 4. BFC, the diffuse
+event, gains most.
+
+\subsection{Per-frame and event accuracy disagree}
+\label{sec:disagree}
+
+\begin{table}[t]
+  \centering
+  \caption{Seven models on identical folds: per-frame accuracy and macro F1, and
+  event detection within 3 frames as a share of 268 deliveries.}
+  \label{tab:models}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lrrrrr}
+    \toprule
+    Model & Acc. & F1 & Release & FFC & BFC \\
+    \midrule
+    Bidirectional LSTM & \textbf{0.915} & \textbf{0.909} & 97.4\% & 72.8\% & \textbf{79.9\%} \\
+    Gradient boosting  & 0.863 & 0.844 & \textbf{98.5\%} & 91.0\% & 59.0\% \\
+    Random forest      & 0.852 & 0.831 & \textbf{98.5\%} & \textbf{91.8\%} & 59.0\% \\
+    Extra trees        & 0.847 & 0.827 & \textbf{98.5\%} & 84.7\% & 58.2\% \\
+    MLP                & 0.843 & 0.822 & 96.3\% & 83.2\% & 59.0\% \\
+    TCN                & 0.833 & 0.820 & 88.4\% & 82.1\% & 49.6\% \\
+    Logistic regression& 0.816 & 0.806 & 88.1\% & 80.6\% & 53.4\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Table~\ref{tab:models} compares seven models. The two rankings disagree. The
+bidirectional LSTM leads per-frame accuracy by five points yet is the worst
+model at FFC (72.8\% against 91.8\% for the forest), while being by far the best
+at BFC (79.9\% against 59.0\%). Both halves have one explanation. BFC is
+diffuse and must be inferred from the rhythm of the whole stride, which
+long-range bidirectional context supplies; FFC is sharp, a $\pm5$-frame window
+already captures its braking signature, and long-range smoothing blurs the
+edge. Much of the LSTM's per-frame lead is on the \texttt{none} class (F1 0.892
+against 0.623), frames outside the delivery that depend largely on where each
+clip was trimmed, so that figure should not be read as a capability. Per-frame
+accuracy is therefore not a safe proxy for model selection in event spotting.
+
+\subsection{Kinematics against the elite reference}
+
+\begin{table}[t]
+  \centering
+  \caption{Kinematics at detected instants (262 legal deliveries, 23 bowlers;
+  261 for trunk lean, where one delivery had no BFC block)
+  against Worthington's elite values~\cite{worthington2010}. $z$ is our mean's
+  shift in elite sd; Timing is the mean absolute change when measured at
+  predicted instead of hand-marked frames.}
+  \label{tab:kin}
+  \footnotesize
+  \setlength{\tabcolsep}{2.5pt}
+  \begin{tabular}{lrrrr}
+    \toprule
+    Variable & Ours & Elite & $z$ & Timing \\
+    \midrule
+    Stride (\% height)     & $56.2\pm5.5$   & $78.5\pm7.2$   & $-3.09$ & 1.4 \\
+    Front knee, release ($^\circ$) & $144.1\pm19.0$ & $167.3\pm18.8$ & $-1.23$ & 2.0 \\
+    Knee extension ($^\circ$)      & $3.3\pm5.4$    & $11.9\pm7.4$   & $-1.16$ & 0.9 \\
+    Trunk lean, BFC ($^\circ$)     & $3.4\pm5.7$    & $9.0\pm5.2$    & $-1.07$ & 2.8 \\
+    Release height (\% height)     & $108.4\pm10.2$ & $112.8\pm4.1$  & $-1.07$ & 1.4 \\
+    Front knee, FFC ($^\circ$)     & $169.1\pm10.1$ & $164.1\pm6.1$  & $+0.82$ & 3.3 \\
+    Foot strike ($^\circ$)         & $7.1\pm13.4$   & $-8.2\pm13.2$  & $+1.16$ & 7.4 \\
+    Plant angle ($^\circ$)         & $36.6\pm4.6$   & $36.3\pm3.9$   & $+0.07$ & 1.9 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.8\columnwidth]{fig6_measurements.png}
+  \caption{Our kinematics as deviations from the elite mean, in elite standard
+  deviations. The bar is our own spread.}
+  \label{fig:kin}
+\end{figure}
+
+Table~\ref{tab:kin} and Fig.~\ref{fig:kin} compare our cohort with the elite
+reference. Plant angle agrees to $0.07$ sd. The remaining differences describe
+one pattern: a stride $3.09$ sd short, with none of the 262 deliveries inside the
+elite one-sd band, less knee extension after landing and a more flexed knee at
+release, so the front leg gives way rather than bracing.
+
+To test whether this is an artefact of missed events, every delivery was
+measured twice, at the predicted frames and at the hand-marked frames. Stride,
+knee angle at release and knee extension differ from elite by about ten times
+what timing error moves them (e.g.\ stride: $-22.3$ points against 1.4).
+Two results are weaker. Plant angle's $0.3^\circ$ agreement lies inside its
+$1.9^\circ$ timing noise, so it shows agreement but not how close; and foot
+strike's $+15.3^\circ$ difference is only about twice its sensitivity. Our
+bowlers wore shoes, sandals or nothing, none in spikes, which may explain it.
+
+The stride deficit holds for every one of the 23 bowlers (range $-4.25$ to
+$-1.90$ sd), and knee extension is below elite for 22 of 23. Front knee angle
+at FFC and release height, by contrast, vary so widely between bowlers that the
+group mean describes no individual, and we draw no conclusion from them.
+Applying the front-leg classification of Portus et al.~\cite{portus2004}, 19 of
+23 bowlers (82.6\%) are flexors against 59.5\% in their elite cohort. The
+bowlers outside the flexor class include all three whose knee at release
+departs from the group tendency, an agreement between two different
+quantities at the level of individual bowlers. This is consistent with club
+bowlers bracing less, but we cannot yet rule out that a 2D measurement
+compresses knee extension.
+
+\subsection{Deployment}
+
+The pipeline is deployed as a browser application in which MediaPipe, a
+JavaScript port of the features, the random forest, event extraction and the
+measurements all run on the user's device, so video never leaves it. A user
+uploads up to six clips. Each value is checked against our 262 deliveries and
+flagged as a probable detection error beyond three cohort standard deviations,
+and each deviation of more than one elite sd is drawn on the frame where it was
+measured. Fed the same landmarks, the port reproduces the Python pipeline
+exactly on six clips from five bowlers.
+
+% =====================================================================
+\section{Limitations}
+
+The reference marks were made by one annotator, who is an author; an
+independent second annotation of a subset is the first item of future work.
+We show that measurements are repeatable and consistent with the reference, not
+that they are accurate: the comparison with the elite reference is
+cross-study, and a multi-camera markerless system reached $17.61^\circ$ RMSE on
+bowling~\cite{abraham2025}. Shoulder counter-rotation, the technique factor most
+associated with lumbar injury~\cite{portus2004}, is a transverse-plane rotation
+that one 2D view cannot recover~\cite{colyer2018}; we make no claim about injury
+risk. The trunk ratio is a population mean, adding roughly 2--3 points of
+individual error to length measures, and release is detected at the wrist, not
+the ball. The cohort is 25 bowlers from one institute with no injury outcomes.
+
+% =====================================================================
+\section{Conclusion}
+
+Back foot contact, front foot contact and ball release can be located
+automatically from a single uncalibrated side-on phone camera: release within
+25\,ms on 98.5\% of deliveries and FFC on 91.8\%, with no markers or laboratory.
+The enabling idea is to train on phases and read events from block edges; the
+enabling engineering is normalisation to the bowler's own torso. BFC remains the
+weak event at 59.0\%, and the LSTM's 79.9\% there suggests a hybrid that uses
+long-range context for the diffuse event and local context for the sharp one.
+More broadly, event spotting systems should be selected on event accuracy, not
+per-frame accuracy, because the two can rank models in opposite orders.
+
+\section*{Acknowledgment}
+
+We thank the bowlers who took part in the recording sessions, and the
+institute's physical education staff for permitting them. Generative AI tools
+were used to assist with writing code, building the web application, and
+drafting and editing this manuscript; the authors reviewed all content and take
+full responsibility for it.
+
+\begin{thebibliography}{99}
+
+\bibitem{portus2004}
+M.~Portus, B.~Mason, B.~Elliott, M.~Pfitzner, and R.~Done, ``Technique
+factors related to ball release speed and trunk injuries in high performance
+cricket fast bowlers,'' \emph{Sports Biomech.}, vol.~3, no.~2, pp.~263--284,
+2004, doi:~10.1080/14763140408522845.
+
+\bibitem{worthington2010}
+P.~J.~Worthington, ``A biomechanical analysis of fast bowling in cricket,''
+Ph.D. dissertation, Loughborough Univ., 2010. [Online]. Available:
+\url{https://hdl.handle.net/2134/6839}
+
+\bibitem{colyer2018}
+S.~L.~Colyer, M.~Evans, D.~P.~Cosker, and A.~I.~T.~Salo, ``A review of the
+evolution of vision-based motion analysis and the integration of advanced
+computer vision methods towards developing a markerless system,''
+\emph{Sports Med. Open}, vol.~4, no.~24, 2018.
+
+\bibitem{winter1990}
+D.~A.~Winter, \emph{Biomechanics and Motor Control of Human Movement}, 2nd~ed.
+New York, NY, USA: Wiley, 1990.
+
+\bibitem{abraham2025}
+A.~Abraham, S.~A.~Feros, and A.~S.~Fox, ``Exploring the accuracy of OpenCap
+for three-dimensional analysis of cricket bowling,'' \emph{Int. J. Sports Sci.
+Coach.}, vol.~20, no.~6, pp.~2571--2586, 2025,
+doi:~10.1177/17479541251348081.
+
+\bibitem{opencap2026}
+X.~Zhang, D.~Mao, H.~Shang, L.~Ma, J.~Jia, J.~Yu, and M.~Zhang, ``Validations
+and applications of markerless motion capture using OpenCap: a scoping
+review,'' \emph{Front. Digit. Health}, vol.~8, art.~1882536, 2026,
+doi:~10.3389/fdgth.2026.1882536.
+
+\bibitem{marwah2025}
+N.~Marwah, ``Cricket fast bowling optimization using machine learning pose
+estimation modeling,'' Research Archive of Rising Scholars, preprint, 2025,
+doi:~10.58445/rars.2861.
+
+\bibitem{illegal2026}
+D.~Sutradhar, N.~Islam, S.~Mondal, T.~H.~Jamim, J.~M.~Shufol, and
+S.~Shatabda, ``Deep learning based illegal bowling action detection,''
+arXiv:2610.07223, 2026.
+
+\bibitem{misbah2025}
+Misbah-ur-Rehman, M.~R.~Abbas, M.~Rizwan, A.~Raza, and J.~Iqbal, ``A low-cost
+markerless motion-capture technique for early detection of illegal cricket
+bowling action,'' \emph{Meas. Sci. Technol.}, vol.~36, art.~105418, 2025,
+doi:~10.1088/1361-6501/ae0ba2.
+
+\bibitem{jayaweerage2024}
+I.~Jayaweerage, K.~Rajamanthri, A.~Kothalawala, N.~Gunawardana, A.~Induranga,
+P.~Weerakkody, K.~Maduwantha, and S.~Kumara, ``Motion capturing in cricket
+with bare minimum hardware and optimised software: a comparison of MediaPipe
+and OpenPose,'' in \emph{Proc. 1st Int. Conf. Softw., Syst. Inf. Technol.
+(SSITCON)}, 2024.
+
+\bibitem{pes2025}
+H.~Xu, A.~Agrahari Baniya, S.~Wells, M.~R.~Bouadjenek, R.~Dazeley, and
+S.~Aryal, ``Deep learning for sports video event detection: tasks, datasets,
+methods, and challenges,'' arXiv:2505.03991, 2025.
+
+\bibitem{gait2022}
+J.~Wu, H.~Maurenbrecher, A.~Schaer, B.~Becsek, C.~Awai~Easthope,
+G.~Chatzipirpiridis, O.~Ergeneman, S.~Pan\'e, and B.~J.~Nelson, ``Human
+gait-labeling uncertainty and a hybrid model for gait segmentation,''
+\emph{Front. Neurosci.}, vol.~16, art.~976594, 2022,
+doi:~10.3389/fnins.2022.976594.
+
+\end{thebibliography}
+
+\end{document}

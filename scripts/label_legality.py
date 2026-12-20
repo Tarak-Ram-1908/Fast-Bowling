@@ -2,9 +2,9 @@
 Mark each delivery legal or illegal, one clip at a time.
 
     pip install opencv-python
-    python label_legality.py . --out legality.csv
-    python label_legality.py . --out legality.csv --only Abhiram
-    python label_legality.py . --out legality.csv --redo
+    python scripts/label_legality.py videos --out data/legality.csv
+    python scripts/label_legality.py videos --out data/legality.csv --only Abhiram
+    python scripts/label_legality.py videos --out data/legality.csv --redo
 
 This runs BEFORE the biomechanical analysis. A delivery that is not a legal
 bowling action does not belong in a comparison against Worthington's reference
@@ -83,7 +83,7 @@ def find_clips(root):
     dirnames is pruned in place rather than testing the folder name on the way
     past, so a subfolder INSIDE an underscore folder is skipped too. Testing
     only the current folder let calibration clips in through a nested
-    directory, which is how this came to offer more clips than labels.csv has
+    directory, which is how this came to offer more clips than data/labels.csv has
     deliveries."""
     out = []
     for dirpath, dirnames, files in os.walk(root):
@@ -242,8 +242,8 @@ def render(frame, zoom, cursor, head, sub, state):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("video_root", help="folder holding the bowler folders")
-    ap.add_argument("--out", default="legality.csv")
-    ap.add_argument("--labels", default="labels.csv",
+    ap.add_argument("--out", default="data/legality.csv")
+    ap.add_argument("--labels", default="data/labels.csv",
                     help="used only to open each clip at the delivery")
     ap.add_argument("--only", default=None, help="one bowler's clips")
     ap.add_argument("--redo", action="store_true", help="revisit labelled clips")
@@ -273,12 +273,12 @@ def main():
         if c not in extra and c not in FIELDS:
             extra.append(c)
 
-    # Drop anything judged that labels.csv says is unusable. Earlier versions
+    # Drop anything judged that data/labels.csv says is unusable. Earlier versions
     # let a few through; this clears them out rather than leaving you to find
     # them by hand.
     stale = [v for v in rows if events.get(v, {}).get("usable") == "0"]
     if stale:
-        print(f"removing {len(stale)} judged clip(s) that labels.csv marks "
+        print(f"removing {len(stale)} judged clip(s) that data/labels.csv marks "
               f"unusable:")
         for v in sorted(stale):
             print(f"  {events[v]['bowler']:12s} {v}  "

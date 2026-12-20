@@ -11,7 +11,7 @@
 \usepackage{enumitem}
 \usepackage{array}
 
-\graphicspath{{report/figures/}}
+\graphicspath{{figures/}}
 
 \captionsetup{font=small,labelfont=bf}
 \setlist{itemsep=2pt,parsep=0pt,topsep=4pt}
@@ -215,7 +215,7 @@ Twenty-five bowlers were filmed over two sessions in September and October
 2026. Each was recorded side-on, perpendicular to the run-up, with a single
 mobile phone at 120\,fps and no calibration of any kind.
 
-\input{report/tables/dataset}
+\input{tables/dataset}
 
 Of 304 clips, 284 were usable; the remainder were excluded for a visible
 reason recorded in the data, most often a pose tracked onto a background
@@ -417,7 +417,7 @@ detected events matched the Python version frame for frame.
 
 \subsection{Event detection}
 
-\input{report/tables/events}
+\input{tables/events}
 
 \begin{figure}[H]
   \centering
@@ -530,7 +530,7 @@ alone helps; the TCN learns the convolution that window stacking performs by
 hand; and the bidirectional LSTM can learn temporal ordering that is otherwise
 imposed afterwards.
 
-\input{report/tables/models_perframe}
+\input{tables/models_perframe}
 
 \begin{figure}[H]
   \centering
@@ -544,7 +544,7 @@ imposed afterwards.
 \subsection{Per-frame accuracy and event accuracy disagree}
 \label{sec:disagree}
 
-\input{report/tables/models_events}
+\input{tables/models_events}
 
 \begin{figure}[H]
   \centering
@@ -729,7 +729,7 @@ from front foot contact instead, flexion reads several degrees higher---a
 heuristic estimate of foot flat puts the difference at a median of $5.6^\circ$
 across our deliveries---so a comparison would overstate it.
 
-\input{report/tables/measurements}
+\input{tables/measurements}
 
 Trunk lean at back foot contact has $n = 261$ rather than 262 because one
 legal delivery yielded no back-foot phase block (the 267 of 268 in
@@ -832,7 +832,7 @@ showing every bowler's mean deviation on every variable.
   \label{fig:perbowlerz}
 \end{figure}
 
-\input{report/tables/per_bowler_z}
+\input{tables/per_bowler_z}
 
 The columns separate sharply into three kinds.
 
@@ -880,7 +880,7 @@ which variables that bowler departs from the reference on, and by how much.
 \subsection{Front-leg technique classification}
 \label{sec:technique}
 
-\input{report/tables/technique}
+\input{tables/technique}
 
 \begin{figure}[H]
   \centering
@@ -895,7 +895,7 @@ are flexors against 59.5\% in the elite cohort. \textbf{One bowler in our
 sample classifies as an extender and none as a flexor-extender}, 4.3\% combined
 against 19\% in theirs, and three (13.0\%) are constant brace against 21.4\%.
 
-\input{report/tables/technique_per_bowler}
+\input{tables/technique_per_bowler}
 
 Per-bowler classification also reports consistency---the share of a bowler's own
 deliveries falling in their modal class. A bowler below roughly 70\% is not

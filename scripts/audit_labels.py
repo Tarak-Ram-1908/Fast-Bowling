@@ -1,9 +1,9 @@
 """
 Find clips that were shot but never labelled, and rows that point at nothing.
 
-    python audit_labels.py videos --labels labels.csv
+    python scripts/audit_labels.py videos --labels data/labels.csv
 
-Walks the video folders, compares against labels.csv, and reports both
+Walks the video folders, compares against data/labels.csv, and reports both
 directions of mismatch. Nothing is written -- it only tells you what to do.
 """
 
@@ -31,7 +31,7 @@ def walk(root):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("video_root")
-    ap.add_argument("--labels", default="labels.csv")
+    ap.add_argument("--labels", default="data/labels.csv")
     ap.add_argument("--show", type=int, default=20,
                     help="how many missing-file rows to list")
     args = ap.parse_args()
@@ -58,7 +58,7 @@ def main():
                 print(f"      {v}")
         print("\n  label them with, one bowler at a time:")
         for b in sorted(by):
-            print(f"      python label_deliveries.py \"{b}\" --out {args.labels}")
+            print(f"      python scripts/label_deliveries.py \"{b}\" --out {args.labels}")
         print("  (it skips clips that already have a row, so you will only")
         print("   be shown the ones listed above)")
     else:
@@ -91,7 +91,7 @@ def main():
 
     if missing:
         print("\nafter labelling, rerun the pipeline from expand_labels.py "
-              "so the new\nclips reach features.csv and predictions.csv.")
+              "so the new\nclips reach data/features.csv and data/predictions.csv.")
 
 
 if __name__ == "__main__":

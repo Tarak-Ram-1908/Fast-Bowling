@@ -1,11 +1,11 @@
 """
-Filter features.csv by bowler, so an exclusion is a reported choice rather than
+Filter data/features.csv by bowler, so an exclusion is a reported choice rather than
 a deleted file.
 
-    py -3.13 subset_features.py features.csv --exclude Abhiram --out feat_noab.csv
-    py -3.13 subset_features.py features.csv --only Charan,Jagan --out feat_oct.csv
+    py -3.13 scripts/subset_features.py data/features.csv --exclude Abhiram --out data/feat_noab.csv
+    py -3.13 scripts/subset_features.py data/features.csv --only Charan,Jagan --out data/feat_oct.csv
 
-Nothing is destroyed: features.csv is untouched and you can always rebuild the
+Nothing is destroyed: data/features.csv is untouched and you can always rebuild the
 full set. Whatever you exclude, say so in the report and give the number both
 ways -- an excluded participant is a scope statement, not a secret.
 """
@@ -45,4 +45,4 @@ print(f"out: {len(keep):6d} frames, {len(kb)} bowlers -> {a.out}")
 print(f"dropped: {sorted(set(allb) - set(kb)) or 'none'}")
 c = collections.Counter(r["phase"] for r in keep)
 print("class balance:", dict(c))
-print(f"\nnext:  py -3.13 train_classifier.py {a.out} --folds {len(kb)} --out predictions.csv")
+print(f"\nnext:  py -3.13 scripts/train_classifier.py {a.out} --folds {len(kb)} --out data/predictions.csv")

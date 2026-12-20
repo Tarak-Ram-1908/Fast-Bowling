@@ -1,9 +1,9 @@
 """
 Benchmark several classifiers on the same leave-one-bowler-out folds.
 
-    py -3.13 compare_models.py feat_noab_win.csv --folds 24
-    py -3.13 compare_models.py feat_noab_win.csv --folds 24 --only logreg,forest,hgb
-    py -3.13 compare_models.py feat_noab_win.csv --folds 24 --no-deep
+    py -3.13 scripts/compare_models.py data/feat_noab_win.csv --folds 24
+    py -3.13 scripts/compare_models.py data/feat_noab_win.csv --folds 24 --only logreg,forest,hgb
+    py -3.13 scripts/compare_models.py data/feat_noab_win.csv --folds 24 --no-deep
 
 WHY THIS EXISTS, AND WHAT IT IS NOT
 -----------------------------------
@@ -45,8 +45,8 @@ middles. So this script writes every model's probabilities into one
 predictions file and then you score each on events with the existing,
 already-validated code:
 
-    py -3.13 extract_events.py predictions_all.csv --model forest
-    py -3.13 extract_events.py predictions_all.csv --model hgb
+    py -3.13 scripts/extract_events.py data/predictions_all.csv --model forest
+    py -3.13 scripts/extract_events.py data/predictions_all.csv --model hgb
 
 If the per-frame ranking and the event ranking disagree, say so in the report.
 That disagreement is a finding.
@@ -243,7 +243,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("features")
     ap.add_argument("--folds", type=int, default=24)
-    ap.add_argument("--out", default="predictions_all.csv")
+    ap.add_argument("--out", default="data/predictions_all.csv")
     ap.add_argument("--only", default="", help="comma list of model names")
     ap.add_argument("--no-deep", action="store_true")
     ap.add_argument("--resume", action="store_true",
@@ -399,7 +399,7 @@ NOW SCORE THEM ON EVENTS -- this is the ranking that counts.
 Per-frame accuracy rewards getting block MIDDLES right; your measurements only
 need the block EDGES. Run each model through the event extractor:""")
     for n in names:
-        print(f"    py -3.13 extract_events.py {a.out} --model {n}")
+        print(f"    py -3.13 scripts/extract_events.py {a.out} --model {n}")
     print("""
 Then build the report table from the 'within 3 frames' rates for release, FFC
 and BFC. If a model wins on per-frame accuracy but loses on events, say so --

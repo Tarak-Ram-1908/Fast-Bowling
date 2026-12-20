@@ -1,7 +1,7 @@
 """
 Package the model for the browser version of the site in docs/.
 
-    py -3.13 export_web.py
+    py -3.13 scripts/export_web.py
 
 Writes:
     docs/model/forest.bin      the 300-tree random forest as flat arrays
@@ -32,7 +32,7 @@ import joblib
 
 import analyze
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "docs", "model")
 
 
@@ -125,7 +125,7 @@ def main():
     print("style.css and definitions copied into docs/")
 
     # rows to check the browser forest against scikit-learn, from real clips
-    src = os.path.join(ROOT, "feat_noab_win.csv")
+    src = os.path.join(ROOT, "data/feat_noab_win.csv")
     if os.path.exists(src):
         import csv
         rng = np.random.default_rng(0)

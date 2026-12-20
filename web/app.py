@@ -21,7 +21,7 @@ from flask import (Flask, request, jsonify, render_template, abort, Response)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-sys.path.insert(0, ROOT)                 # analyze.py and measure_deliveries.py
+sys.path.insert(0, os.path.join(ROOT, "scripts"))                 # analyze.py and measure_deliveries.py
 import analyze                           # noqa: E402
 
 UPLOADS = os.path.join(HERE, "uploads")
@@ -294,7 +294,7 @@ threading.Thread(target=worker, daemon=True).start()
 if __name__ == "__main__":
     if not os.path.exists(MODEL):
         print("WARNING: models/phase_model.joblib not found.")
-        print("Run:  py -3.13 train_production.py feat_noab_win.csv\n")
+        print("Run:  py -3.13 scripts/train_production.py data/feat_noab_win.csv\n")
     # On a Hugging Face Space (free Gradio-SDK hardware) the runtime simply
     # runs this file and routes the public URL to port 7860; SPACE_ID tells us
     # we are there. Serve with waitress, a production server, in that case.

@@ -152,5 +152,5 @@
 ======================================================================
 All figures are 300 dpi PNG in report/figures/.
 All tables are booktabs LaTeX in report/tables/ -- \usepackage{booktabs}
-and \input{report/tables/events} to include one.
+and \input{tables/events} to include one.
 ======================================================================

@@ -1,7 +1,7 @@
 """
 Front-leg technique classification, after Portus et al. (2004).
 
-    py -3.13 classify_technique.py measurements.csv
+    py -3.13 scripts/classify_technique.py data/measurements.csv
 
 This does NOT label injury risk, and it deliberately does not try to.  What it
 does is apply the published front-leg classification to measurements you
@@ -89,8 +89,8 @@ def bar(n, total, width=34):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("measurements", nargs="?", default="measurements.csv")
-    ap.add_argument("--out", default="technique.csv")
+    ap.add_argument("measurements", nargs="?", default="data/measurements.csv")
+    ap.add_argument("--out", default="data/technique.csv")
     ap.add_argument("--threshold", type=float, default=THRESHOLD)
     ap.add_argument("--legal-only", action="store_true",
                     help="use only deliveries marked legal")

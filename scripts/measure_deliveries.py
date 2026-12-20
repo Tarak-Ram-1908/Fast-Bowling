@@ -1,9 +1,9 @@
 """
 Measure the delivery: joint angles and distances at the three event instants.
 
-    python measure_deliveries.py --out measurements.csv
-    python measure_deliveries.py --at true        # measure at YOUR marks
-    python measure_deliveries.py --at both        # both, and the difference
+    python scripts/measure_deliveries.py --out data/measurements.csv
+    python scripts/measure_deliveries.py --at true        # measure at YOUR marks
+    python scripts/measure_deliveries.py --at both        # both, and the difference
 
 This is the output the project exists to produce. Everything before it --
 labelling, pose, features, the classifier, event extraction -- was to arrive at
@@ -49,7 +49,7 @@ In torso lengths, because the camera has no metric scale:
 
 Both are also printed as a percentage of standing height, the way Worthington
 reports them, by converting torso lengths with the trunk ratio (0.288, Winter
-1990). The measured heights in bowlers.csv (height_cm) are read but not used
+1990). The measured heights in data/bowlers.csv (height_cm) are read but not used
 for these percentages. Multiply by a bowler's torso length in cm for
 centimetres.
 
@@ -60,7 +60,7 @@ in degrees. That number matters more than the frame error itself -- a two
 frame miss on a nearly-straight knee is worth a fraction of a degree, and the
 same miss during rapid flexion is worth several. Report it.
 
-Only deliveries marked legal in legality.csv are measured. Worthington's
+Only deliveries marked legal in data/legality.csv are measured. Worthington's
 reference values describe legal fast bowling, and nothing else belongs beside
 them. --include-illegal measures the rest as a separate group.
 """
@@ -225,9 +225,9 @@ def load_legality(path):
     return out
 
 
-def heights_by_bowler(leg, path="bowlers.csv"):
-    """{bowler: cm}. Prefers bowlers.csv, one row per bowler; falls back to a
-    height_cm column inside legality.csv if that file is absent."""
+def heights_by_bowler(leg, path="data/bowlers.csv"):
+    """{bowler: cm}. Prefers data/bowlers.csv, one row per bowler; falls back to a
+    height_cm column inside data/legality.csv if that file is absent."""
     import os
     src = []
     if os.path.exists(path):
@@ -406,11 +406,11 @@ def print_table(rows, title, keys):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--keypoints", default="keypoints.csv")
-    ap.add_argument("--events", default="events.csv")
-    ap.add_argument("--labels", default="labels.csv")
-    ap.add_argument("--legality", default="legality.csv")
-    ap.add_argument("--out", default="measurements.csv")
+    ap.add_argument("--keypoints", default="data/keypoints.csv")
+    ap.add_argument("--events", default="data/events.csv")
+    ap.add_argument("--labels", default="data/labels.csv")
+    ap.add_argument("--legality", default="data/legality.csv")
+    ap.add_argument("--out", default="data/measurements.csv")
     ap.add_argument("--at", default="both", choices=["pred", "true", "both"],
                     help="measure at the predicted event frames, at your own "
                          "marks, or both and report the difference")
@@ -450,7 +450,7 @@ def main():
     rows, skipped = [], defaultdict(int)
     for vid in sorted(kp):
         if vid not in leg:
-            skipped["not in legality.csv"] += 1
+            skipped["not in data/legality.csv"] += 1
             continue
         is_legal = vid in legal
         if not is_legal and not args.include_illegal:

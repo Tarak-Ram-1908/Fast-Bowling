@@ -1,7 +1,7 @@
 """
 Turn per-frame phase predictions into event instants, and measure the error.
 
-    python extract_events.py predictions.csv --out events.csv
+    python scripts/extract_events.py data/predictions.csv --out data/events.csv
 
 This is the step the project is actually judged on. A per-frame accuracy of 78%
 sounds mediocre, but the measurements do not need every frame -- they need three
@@ -32,7 +32,7 @@ How it works, per clip:
 
 4. Reads the event frames off the block edges and compares with your marks.
 
-Note on gaps: frame_labels.csv subsamples run_up, follow_through and none, so
+Note on gaps: data/frame_labels.csv subsamples run_up, follow_through and none, so
 frame numbers are not consecutive everywhere. Rows more than --max-gap frames
 apart are treated as separate segments, so the filter never smooths across a
 hole. Inside both contact phases and within the guard band of every boundary
@@ -51,7 +51,7 @@ I_BFC, I_FFC = PHASES.index("bfc_phase"), PHASES.index("ffc_phase")
 
 def prob_columns(header, model):
     """The probability columns for one model, or the legacy p_* if that is all
-    predictions.csv has."""
+    data/predictions.csv has."""
     named = [f"p_{model}_{p}" for p in PHASES]
     if all(c in header for c in named):
         return named
@@ -59,11 +59,11 @@ def prob_columns(header, model):
     if all(c in header for c in legacy):
         if model != "forest":
             raise SystemExit(
-                f"predictions.csv has no per-model probabilities, so --model "
+                f"data/predictions.csv has no per-model probabilities, so --model "
                 f"{model} is not available.\nRerun train_classifier.py to "
                 f"write them, then try again.")
         return legacy
-    raise SystemExit("predictions.csv has no probability columns at all -- "
+    raise SystemExit("data/predictions.csv has no probability columns at all -- "
                      "rerun train_classifier.py")
 
 
@@ -197,7 +197,7 @@ def report(errs, name, fps, tol):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("predictions")
-    ap.add_argument("--out", default="events.csv")
+    ap.add_argument("--out", default="data/events.csv")
     ap.add_argument("--fallback", default="auto",
                     help="which model to retry a clip with when the primary "
                          "finds no block: 'auto' picks another model present "

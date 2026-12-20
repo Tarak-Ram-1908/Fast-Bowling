@@ -2,7 +2,7 @@
 Train the per-frame phase classifier and report how well it separates the phases.
 
     pip install scikit-learn
-    python train_classifier.py features.csv
+    python scripts/train_classifier.py data/features.csv
 
 Splits by BOWLER, never by frame. Adjacent frames are 8 ms apart and nearly
 identical, so a random split would put near-duplicates in both train and test
@@ -15,7 +15,7 @@ Two models, deliberately:
   random forest         non-linear, handles the run-up class having two shapes
                         (running strides and an airborne bound)
 
-Writes predictions.csv with out-of-fold predictions for every frame -- each row
+Writes data/predictions.csv with out-of-fold predictions for every frame -- each row
 predicted by a model that never saw that bowler. That file is the input to the
 event extraction step.
 """
@@ -75,7 +75,7 @@ def show_confusion(y_true, y_pred, title):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("features")
-    ap.add_argument("--out", default="predictions.csv")
+    ap.add_argument("--out", default="data/predictions.csv")
     ap.add_argument("--folds", type=int, default=5)
     ap.add_argument("--trees", type=int, default=300)
     ap.add_argument("--auto-features", action="store_true",

@@ -1,5 +1,5 @@
 """
-Run MediaPipe pose estimation on the frames listed in frame_labels.csv.
+Run MediaPipe pose estimation on the frames listed in data/frame_labels.csv.
 
 Reads the videos directly -- no intermediate JPEGs. For each video it decodes
 once, runs pose on the frames you labelled, and writes one row per frame with
@@ -7,9 +7,9 @@ once, runs pose on the frames you labelled, and writes one row per frame with
 
     pip install mediapipe opencv-python
 
-    python run_pose.py frame_labels.csv . --out keypoints.csv
-    python run_pose.py frame_labels.csv . --out keypoints.csv --limit 3 --draw 6
-    python run_pose.py frame_labels.csv . --out keypoints.csv --mode image
+    python scripts/run_pose.py data/frame_labels.csv videos --out data/keypoints.csv
+    python scripts/run_pose.py data/frame_labels.csv videos --out data/keypoints.csv --limit 3 --draw 6
+    python scripts/run_pose.py data/frame_labels.csv videos --out data/keypoints.csv --mode image
 
 Resumable: if --out already exists, videos already in it are skipped. Ctrl-C is
 safe; rerun the same command to continue.
@@ -170,7 +170,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("frame_labels")
     ap.add_argument("video_root")
-    ap.add_argument("--out", default="keypoints.csv")
+    ap.add_argument("--out", default="data/keypoints.csv")
     ap.add_argument("--complexity", type=int, default=2, choices=[0, 1, 2])
     ap.add_argument("--mode", default="video", choices=["video", "image"])
     ap.add_argument("--max-width", type=int, default=1280)

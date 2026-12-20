@@ -1,7 +1,7 @@
 """
-Mark a clip unusable in labels.csv, with a reason.
+Mark a clip unusable in data/labels.csv, with a reason.
 
-    python mark_unusable.py VID20260920090138.mp4 "pose tracked a background person, not the bowler"
+    python scripts/mark_unusable.py VID20260920090138.mp4 "pose tracked a background person, not the bowler"
 
 Blanks nothing and deletes nothing: it sets usable=0 and writes the reason into
 the notes column, so the exclusion is visible in the data rather than buried in
@@ -21,7 +21,7 @@ def main():
         print(__doc__)
         sys.exit(1)
     video, reason = sys.argv[1], sys.argv[2]
-    path = sys.argv[3] if len(sys.argv) > 3 else "labels.csv"
+    path = sys.argv[3] if len(sys.argv) > 3 else "data/labels.csv"
 
     with open(path, newline="") as fh:
         rows = list(csv.DictReader(fh))
@@ -53,7 +53,7 @@ def main():
 
     n = sum(1 for r in rows if r["usable"] == "1")
     print(f"\n{n} usable clips remain of {len(rows)}")
-    print("rerun expand_labels.py if you want frame_labels.csv updated too")
+    print("rerun expand_labels.py if you want data/frame_labels.csv updated too")
 
 
 if __name__ == "__main__":

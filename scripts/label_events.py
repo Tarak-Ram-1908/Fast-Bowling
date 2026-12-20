@@ -8,7 +8,7 @@ Marks five frames per delivery:
     4  release       ball leaves the hand
     5  ft_end        follow-through finished / bowler leaves frame
 
-Writes the same labels.csv as label_deliveries.py, so expand_labels.py and
+Writes the same data/labels.csv as label_deliveries.py, so expand_labels.py and
 make_features.py need no changes.
 
 
@@ -45,17 +45,17 @@ WHAT IS DIFFERENT FROM label_deliveries.py
 USAGE
     pip install opencv-python
 
-    # label the ten new bowlers, skipping anything already in labels.csv
-    python label_events.py videos/ --out labels.csv
+    # label the ten new bowlers, skipping anything already in data/labels.csv
+    python scripts/label_events.py videos/ --out data/labels.csv
 
     # restrict to particular bowlers
-    python label_events.py videos/ --only Charan,Jagan,Jaswanth
+    python scripts/label_events.py videos/ --only Charan,Jagan,Jaswanth
 
     # revisit clips you have already done (e.g. to redo bfc on the old 15)
-    python label_events.py videos/ --only Ram,Junior1 --redo --marks bfc
+    python scripts/label_events.py videos/ --only Ram,Junior1 --redo --marks bfc
 
     # pre-fill from model predictions, then just fix what is wrong
-    python label_events.py videos/ --seed events_pred.csv
+    python scripts/label_events.py videos/ --seed data/events_pred.csv
 
 
 KEYS
@@ -274,7 +274,7 @@ def draw(img, i, total, fps, marks, usable, name, idx, nvids,
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("path")
-    ap.add_argument("--out", default="labels.csv")
+    ap.add_argument("--out", default="data/labels.csv")
     ap.add_argument("--seed", help="CSV with video,bfc,ffc,release to pre-fill from")
     ap.add_argument("--only", help="comma-separated bowler folder names")
     ap.add_argument("--width", type=int, default=1100)

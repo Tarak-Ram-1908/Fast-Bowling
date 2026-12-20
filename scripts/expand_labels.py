@@ -1,7 +1,7 @@
 """
 Turn five boundary marks per clip into a per-frame label table.
 
-Reads labels.csv (from label_deliveries.py) and writes frame_labels.csv with one
+Reads data/labels.csv (from label_deliveries.py) and writes data/frame_labels.csv with one
 row per frame you intend to keep.
 
 Phase definitions follow Worthington (2010), Figure 1.1:
@@ -17,8 +17,8 @@ follow_through are long and repetitive, so they are subsampled -- except near a
 boundary, where every frame is kept because that is where the decision is hard.
 
 Usage
-    python expand_labels.py labels.csv --out frame_labels.csv
-    python expand_labels.py labels.csv --keep-all        # no subsampling
+    python scripts/expand_labels.py data/labels.csv --out data/frame_labels.csv
+    python scripts/expand_labels.py data/labels.csv --keep-all        # no subsampling
 """
 
 import argparse
@@ -43,7 +43,7 @@ def phase_for(f, m):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("labels")
-    ap.add_argument("--out", default="frame_labels.csv")
+    ap.add_argument("--out", default="data/frame_labels.csv")
     ap.add_argument("--runup-stride", type=int, default=30,
                     help="keep 1 run-up frame in N away from boundaries")
     ap.add_argument("--ft-stride", type=int, default=12,

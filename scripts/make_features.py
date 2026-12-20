@@ -1,7 +1,7 @@
 """
 Turn raw MediaPipe landmarks into 16 normalised features per frame.
 
-    python make_features.py keypoints.csv --out features.csv
+    python scripts/make_features.py data/keypoints.csv --out data/features.csv
 
 What it does, in order:
 
@@ -81,7 +81,7 @@ def signed_from_vertical(v):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("keypoints")
-    ap.add_argument("--out", default="features.csv")
+    ap.add_argument("--out", default="data/features.csv")
     ap.add_argument("--min-torso", type=float, default=0.02,
                     help="skip frames whose torso is shorter than this (image heights)")
     ap.add_argument("--size-ratio", type=float, default=0.7,

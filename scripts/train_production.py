@@ -1,7 +1,7 @@
 """
 Fit the final phase classifier on every bowler and save it for inference.
 
-    py -3.13 train_production.py feat_noab_win.csv
+    py -3.13 scripts/train_production.py data/feat_noab_win.csv
 
 train_classifier.py answers "does this generalise to a bowler it has never
 seen" -- it holds each bowler out in turn and never keeps a model. That is the
@@ -33,7 +33,7 @@ META = {"video","bowler","frame","phase","direction","torso_px",
 PHASES = ["run_up","bfc_phase","ffc_phase","follow_through","none"]
 
 ap = argparse.ArgumentParser()
-ap.add_argument("features", nargs="?", default="feat_noab_win.csv")
+ap.add_argument("features", nargs="?", default="data/feat_noab_win.csv")
 ap.add_argument("--out", default="models/phase_model.joblib")
 ap.add_argument("--trees", type=int, default=300)
 ap.add_argument("--k", type=int, default=5, help="window half-width used to build the file")

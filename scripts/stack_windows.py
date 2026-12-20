@@ -1,8 +1,8 @@
 """
-Add temporal context to features.csv.
+Add temporal context to data/features.csv.
 
-    py -3.13 stack_windows.py features.csv --out feat_win.csv --k 5
-    py -3.13 stack_windows.py feat_noab.csv --out feat_noab_win.csv --k 5
+    py -3.13 scripts/stack_windows.py data/features.csv --out data/feat_win.csv --k 5
+    py -3.13 scripts/stack_windows.py data/feat_noab.csv --out data/feat_noab_win.csv --k 5
 
 WHY
 ---
@@ -101,4 +101,4 @@ with open(a.out, "w", newline="") as fh:
 print(f"{len(rows)} rows, {len(clips)} clips, {len(base)} base features")
 print(f"-> {n} rows, {len(cols) - len([c for c in rows[0] if c in META])} feature columns, k={a.k}")
 print(f"written: {a.out}")
-print(f"\nnext:  py -3.13 train_classifier.py {a.out} --folds 24 --auto-features --out predictions.csv")
+print(f"\nnext:  py -3.13 scripts/train_classifier.py {a.out} --folds 24 --auto-features --out data/predictions.csv")

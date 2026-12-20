@@ -51,7 +51,7 @@ so the report guards each delivery:
   and can be stepped ±1 or ±5 frames and re-measured, or confirmed as right.
 - **Plausibility check.** Every value is also scored against our own 262
   deliveries (`models/cohort_stats.json`, rebuilt with
-  `py -3.13 analyze.py --build-cohort measurements.csv`). Past 3 cohort sd it
+  `py -3.13 scripts/analyze.py --build-cohort data/measurements.csv`). Past 3 cohort sd it
   is reported as a probable detection error, not a finding; two or more values
   past 2 sd together raise a warning naming the likely mis-detected event.
 - **Confidence per measurement**, inherited from the event frames it depends
@@ -62,6 +62,20 @@ so the report guards each delivery:
 - **Explanations, not prescriptions.** Values more than 1 sd from elite get a
   rule-based sentence quoting the published association, stated as an
   association across bowlers, never as advice on what to change.
+
+## Folders
+
+| Folder | What is in it |
+|---|---|
+| `docs/` | the website (GitHub Pages serves this folder, so it must keep this name) |
+| `scripts/` | the Python pipeline, from labelling to the report's tables and figures |
+| `data/` | labels, events and measurements as CSV files |
+| `models/` | the trained forest, the pose model and the cohort statistics |
+| `report/` | the course report, its figures and tables |
+| `paper/` | the research paper draft |
+| `web/`, `webtest/` | the Flask version, and the checks that the website matches Python |
+
+Run every command from the project folder, not from inside `scripts/`.
 
 ## Running it
 
@@ -78,7 +92,7 @@ the visitor's device.
 
 After changing the model, the analysis or the report text, rebuild and check:
 
-    py -3.13 export_web.py               # forest, reference values, styles -> docs/
+    py -3.13 scripts/export_web.py               # forest, reference values, styles -> docs/
     py -3.13 webtest/dump_reference.py   # Python's results on six clips
     node webtest/check_port.mjs          # the port must reproduce them
 

@@ -2,19 +2,19 @@
 Build every table and figure the semester report needs, from the CSVs the
 pipeline already produced.
 
-    py -3.13 make_report.py
+    py -3.13 scripts/make_report.py
 
 Reads whatever it finds in the current folder and skips the rest, so it is safe
 to run before the whole pipeline has been re-run:
 
-    labels.csv              the human event marks
-    legality.csv            legal / illegal per delivery
-    bowlers.csv             per-bowler height, handedness, footwear, quality
-    frame_labels.csv        per-frame phase labels
-    predictions_all.csv     from compare_models.py (or predictions.csv)
-    events_<model>.csv      from extract_events.py --out events_<model>.csv
-    measurements.csv        from measure_deliveries.py
-    technique.csv           from classify_technique.py
+    data/labels.csv              the human event marks
+    data/legality.csv            legal / illegal per delivery
+    data/bowlers.csv             per-bowler height, handedness, footwear, quality
+    data/frame_labels.csv        per-frame phase labels
+    data/predictions_all.csv     from compare_models.py (or data/predictions.csv)
+    data/events_<model>.csv      from extract_events.py --out data/events_<model>.csv
+    data/measurements.csv        from measure_deliveries.py
+    data/technique.csv           from classify_technique.py
 
 Writes:
 
@@ -24,11 +24,11 @@ Writes:
 
 TO GET THE FULL SET, run this first:
 
-    py -3.13 compare_models.py feat_noab_win.csv --folds 24
-    py -3.13 extract_events.py predictions_all.csv --model forest  --out events_forest.csv
-    py -3.13 extract_events.py predictions_all.csv --model logreg  --out events_logreg.csv
-    py -3.13 extract_events.py predictions_all.csv --model hgb     --out events_hgb.csv
-    py -3.13 make_report.py
+    py -3.13 scripts/compare_models.py data/feat_noab_win.csv --folds 24
+    py -3.13 scripts/extract_events.py data/predictions_all.csv --model forest  --out data/events_forest.csv
+    py -3.13 scripts/extract_events.py data/predictions_all.csv --model logreg  --out data/events_logreg.csv
+    py -3.13 scripts/extract_events.py data/predictions_all.csv --model hgb     --out data/events_hgb.csv
+    py -3.13 scripts/make_report.py
 
 A NOTE ON WHAT THE FIGURES ARGUE
 --------------------------------
@@ -192,9 +192,9 @@ def dataset():
     say("1. DATASET")
     say("=" * 70)
 
-    lab = read("labels.csv")
-    leg = read("legality.csv")
-    fl = read("frame_labels.csv")
+    lab = read("data/labels.csv")
+    leg = read("data/legality.csv")
+    fl = read("data/frame_labels.csv")
     rows = []
 
     if lab:
@@ -257,11 +257,11 @@ def events():
     say("2. EVENT DETECTION ACCURACY")
     say("=" * 70)
 
-    files = sorted(glob.glob("events_*.csv"))
-    if not files and os.path.exists("events.csv"):
-        files = ["events.csv"]
+    files = sorted(glob.glob("data/events_*.csv"))
+    if not files and os.path.exists("data/events.csv"):
+        files = ["data/events.csv"]
     if not files:
-        say("  (no events CSVs -- run extract_events.py --out events_<model>.csv)")
+        say("  (no events CSVs -- run extract_events.py --out data/events_<model>.csv)")
         return {}
 
     tols = list(range(0, 11))
@@ -351,7 +351,7 @@ def models(per_model):
     say("3. MODEL COMPARISON")
     say("=" * 70)
 
-    pred = read("predictions_all.csv") or read("predictions.csv")
+    pred = read("data/predictions_all.csv") or read("data/predictions.csv")
     names = []
     if pred:
         names = sorted(c[5:] for c in pred[0] if c.startswith("pred_"))
@@ -490,9 +490,9 @@ def measurements():
     say("4. BIOMECHANICAL MEASUREMENTS vs WORTHINGTON (2010)")
     say("=" * 70)
 
-    rows = read("measurements.csv")
+    rows = read("data/measurements.csv")
     if not rows:
-        say("  (no measurements.csv)")
+        say("  (no data/measurements.csv)")
         return
     legal = [r for r in rows if r.get("legal", "1") != "0"]
     use = legal or rows
@@ -630,9 +630,9 @@ def technique():
     say("5. FRONT-LEG TECHNIQUE vs PORTUS et al. (2004)")
     say("=" * 70)
 
-    rows = read("technique.csv")
+    rows = read("data/technique.csv")
     if not rows:
-        say("  (no technique.csv)")
+        say("  (no data/technique.csv)")
         return
     byb = defaultdict(list)
     for r in rows:
@@ -711,7 +711,7 @@ def main():
     say("\n" + "=" * 70)
     say("All figures are 300 dpi PNG in report/figures/.")
     say("All tables are booktabs LaTeX in report/tables/ -- \\usepackage{booktabs}")
-    say("and \\input{report/tables/events} to include one.")
+    say("and \\input{tables/events} to include one.")
     say("=" * 70)
 
     open("report/summary.txt", "w", encoding="utf-8").write(

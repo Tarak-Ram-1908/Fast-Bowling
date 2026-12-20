@@ -1,10 +1,10 @@
 """
 One video in, one delivery report out. The inference path for the web app.
 
-    py -3.13 analyze.py clip.mp4
-    py -3.13 analyze.py clip.mp4 --json
+    py -3.13 scripts/analyze.py clip.mp4
+    py -3.13 scripts/analyze.py clip.mp4 --json
 
-The offline scripts assume hand labels: run_pose.py needs frame_labels.csv to
+The offline scripts assume hand labels: run_pose.py needs data/frame_labels.csv to
 know which frames to process, and measure_deliveries.py reads event frames from
 a CSV. At inference there are no labels, so this module runs the whole chain on
 an unseen clip:
@@ -286,7 +286,7 @@ def extract_events(frames, labels, prob, phases, smooth=9, info=None):
 #                 It never prescribes a change -- an association across
 #                 bowlers is not a prediction about one bowler.
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # project folder
 COHORT_PATH = os.path.join(HERE, "models", "cohort_stats.json")
 
 # key, label, unit -- the order the report prints in
@@ -328,11 +328,11 @@ UNUSUAL_SD = 2.0
 LEG_LANDMARKS = list(range(23, 33))
 
 
-def build_cohort(csv_path="measurements.csv", out_path=COHORT_PATH):
+def build_cohort(csv_path="data/measurements.csv", out_path=COHORT_PATH):
     """Our own cohort's mean and sd per measurement, for plausibility checks.
 
     Written to models/ so it ships with the model (the Docker image excludes
-    CSVs). Rebuild whenever measurements.csv changes.
+    CSVs). Rebuild whenever data/measurements.csv changes.
     """
     import csv
     vals, bowlers = defaultdict(list), set()
@@ -927,7 +927,7 @@ def main():
     ap.add_argument("--model", default="models/phase_model.joblib")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--build-cohort", metavar="CSV",
-                    help="rebuild models/cohort_stats.json from measurements.csv")
+                    help="rebuild models/cohort_stats.json from data/measurements.csv")
     a = ap.parse_args()
     if a.build_cohort:
         s = build_cohort(a.build_cohort)

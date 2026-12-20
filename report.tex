@@ -56,8 +56,9 @@ Twenty-five bowlers were filmed. On the 268 deliveries of the 24 bowlers
 kept for evaluation, under leave-one-bowler-out cross-validation, a random
 forest locates ball release within 3 frames
 (25\,ms) on 98.5\% of deliveries with a mean error of 6.3\,ms, and front foot
-contact on 91.8\%. Back foot contact is substantially harder at 59.0\%, and we
-argue this reflects a property of the event rather than of the model. Eight
+contact on 91.8\%. Back foot contact is substantially harder at 59.0\%. Two
+people marking the same 60 clips agree on it within 3 frames on 98.3\%, so this
+limit lies in the model and its pose input, not in the marks. Eight
 kinematic variables measured at the detected instants on 262 legal deliveries
 are compared with published elite reference values, each to the reference's
 own definition; plant angle agrees to within 0.1 standard deviations, while the
@@ -69,8 +70,8 @@ event accuracy rank models differently: a bidirectional LSTM has the higher
 frame accuracy but finds front foot contact far less often than the forest. And
 keeping every frame only near events leaks the event's position to a model that
 reads the whole sequence: the LSTM's apparent 79.9\% on back foot contact fell to
-62.8\% once it was retrained and tested on every frame, while the forest's rates
-held.
+62.8\% once it was retrained and tested on every frame, while the event rates of
+the other six models held.
 
 \section{Introduction}
 
@@ -200,9 +201,12 @@ So the sport whose key measurements are \emph{defined} at three instants has
 not been addressed by the field that specialises in finding instants. The
 published phone-based study of fast-bowling kinematics asks a human to find
 the most important instant manually, and the systems that find instants
-automatically locate release and the arm's position for legality only---none
-detects front foot contact, and none reports how close its instants come to
-hand-marked ones.
+automatically locate release and the arm's position for legality only. A
+December 2026 preprint by Qureshi et al.~\cite{qureshi2026} takes the front
+foot's lowest point as its landing frame, in order to judge no-balls on 38
+deliveries from a side-on phone, but does not compare that frame with hand marks. We
+know of no cricket system that detects both foot contacts and release and
+reports how close they come to hand-marked ones.
 
 \section{Dataset}
 \label{sec:dataset}
@@ -420,9 +424,7 @@ detected events matched the Python version frame for frame.
   \includegraphics[width=0.82\textwidth]{fig2_tolerance.png}
   \caption{Event detection accuracy as a function of tolerance, random forest,
   leave-one-bowler-out, as a share of all 268 deliveries. The three curves
-  separate in the order release, front foot contact, back foot
-  contact---which is the order of how sharply each event is defined in the
-  video.}
+  separate in the order release, front foot contact, back foot contact.}
   \label{fig:tolerance}
 \end{figure}
 
@@ -431,15 +433,45 @@ absolute error of 0.76 frames (6.3\,ms). Front foot contact reaches 91.8\%.
 Back foot contact reaches 59.0\%, with a mean error of 3.54 frames (29.5\,ms).
 Both contacts fall within 3 frames on 53.0\% of deliveries (142 of 268).
 
-Two observations about the weakest result. First, the ordering is physical:
-the ball separates visibly from the hand, the front foot brakes sharply, and
-the back foot \emph{rolls} through rather than arriving. Second, this ordering
-matches an independent finding in gait analysis, where published limits of
-agreement for trained human annotators are 24\,ms for heel strike and 16\,ms
-for toe-off, but rise to 72\,ms for heel-off and 80\,ms for flat
-foot~\cite{gait2022}---the events where the foot rolls. Our mean release error
-of 6.3\,ms is smaller than the published disagreement between humans on any of
-those events.
+\subsection{Do two people agree on the events?}
+\label{sec:agree}
+
+Back foot contact could be the weakest result because the event itself is hard to
+define: the back foot \emph{rolls} through rather than arriving sharply. In gait
+analysis, published limits of agreement for trained human annotators are 24\,ms
+for heel strike and 16\,ms for toe-off, but rise to 72\,ms for heel-off and
+80\,ms for flat foot~\cite{gait2022}, the events where the foot rolls. An earlier
+version of this report gave this as the reason. We have now tested it.
+
+A second annotator marked back foot contact, front foot contact and release in 60
+randomly chosen clips covering all 24 evaluated bowlers, after three practice
+clips. This annotator had marked none of the original set and did not see its
+marks. They are an author of this report and one of the bowlers.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Second annotator against the first on 60 clips. The last column is the
+  random forest against the first annotator on the same clips.}
+  \label{tab:agree}
+  \begin{tabular}{lrrrrr}
+    \toprule
+     & \multicolumn{4}{c}{Two annotators} & Random forest \\
+    Event & Same frame & Within 1 & Within 3 & Mean (frames) & Within 3 \\
+    \midrule
+    Ball release       & 90.0\% & 100.0\% & 100.0\% & 0.10 & 100.0\% \\
+    Front foot contact & 61.7\% & 98.3\%  & 100.0\% & 0.40 & 90.0\% \\
+    Back foot contact  & 63.3\% & 95.0\%  & 98.3\%  & 0.58 & 60.0\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The result does not support the earlier explanation. The two people agree on back
+foot contact nearly as often as on front foot contact, while the forest reaches
+60.0\% on the same clips against either person. The only difference above two
+frames is one back foot contact marked 12 frames apart, in a clip where a pole
+partly hides the landing foot; it is kept in the table. People can therefore see
+back foot contact in this video, and most of the forest's error on it comes from
+the model and the pose landmarks it is given.
 
 \subsection{Does window stacking help?}
 \label{sec:ablation}
@@ -483,8 +515,8 @@ two blocks with a gap has no single edge to read---so reducing it is worth more
 than the per-frame accuracy gain suggests.
 
 The back foot contact gain (51.1\% to 59.0\%) is the largest of the three
-events, which is what we would expect of an event that has no single distinguishing
-frame and has to be judged from motion.
+events, which is what we would expect
+of an event that is judged mainly from motion.
 
 \subsection{Model comparison}
 \label{sec:models}
@@ -549,7 +581,9 @@ affect the event results. That was wrong.
 only, leaving the bowler's movement unchanged. With 6, 12 and 24 dense frames
 before back foot contact, the LSTM's mean error was $+3.5$, $+0.1$ and $-3.5$
 frames: its answer follows the sampling. The forest's mean error stayed within
-0.4 frames.
+0.4 frames. The other five models see at most seven frames either side, too few to
+count 12, and over the same range their mean error moved by at most 1.3 frames,
+against 7.0 for the LSTM.
 
 \paragraph{Re-test on every frame.} We then ran pose estimation on every frame of
 every clip, which leaves no sampling pattern, and repeated the
@@ -559,21 +593,37 @@ bystander, leaving 267 deliveries.
 \begin{table}[htbp]
   \centering
   \caption{Re-test on every frame, 267 deliveries: mean per-clip frame accuracy,
-  and events within 3 frames. The last three rows average five random seeds.}
+  and events within 3 frames. Rows marked $^5$ average five random seeds.}
   \label{tab:leak}
   \begin{tabular}{lrrrrr}
     \toprule
-    Model (training frames) & Accuracy & Release & FFC & BFC & Both contacts \\
+    Model & Accuracy & Release & FFC & BFC & Both contacts \\
     \midrule
-    Random forest (sampled) & 81.2\% & 98.9\% & 92.5\% & 59.9\% & 53.9\% \\
-    LSTM (sampled)          & 52.4\% & 89.0\% & 71.5\% & 45.5\% & 33.3\% \\
-    LSTM (every frame)      & 87.9\% & 91.2\% & 74.3\% & 62.8\% & 49.8\% \\
-    Forest (every-frame features) & 83.3\% & 97.1\% & 90.3\% & 57.5\% & 49.6\% \\
+    \multicolumn{6}{l}{\textit{Trained on sampled frames}} \\
+    Random forest            & 81.2\% & 98.9\% & 92.5\% & 59.9\% & 53.9\% \\
+    Gradient boosting$^5$    & 81.2\% & 98.2\% & 90.3\% & 61.6\% & 54.3\% \\
+    Extra trees              & 81.7\% & 98.1\% & 85.8\% & 57.7\% & 46.8\% \\
+    MLP$^5$                  & 77.3\% & 95.4\% & 79.4\% & 58.3\% & 45.9\% \\
+    TCN$^5$                  & 78.2\% & 88.9\% & 75.9\% & 53.9\% & 44.4\% \\
+    Logistic regression      & 74.5\% & 89.1\% & 80.9\% & 55.1\% & 44.6\% \\
+    LSTM$^5$                 & 52.4\% & 89.0\% & 71.5\% & 45.5\% & 33.3\% \\
+    \midrule
+    \multicolumn{6}{l}{\textit{Retrained on every-frame features}} \\
+    Random forest$^5$        & 83.3\% & 97.1\% & 90.3\% & 57.5\% & 49.6\% \\
+    Gradient boosting$^5$    & 84.5\% & 98.0\% & 88.9\% & 61.1\% & 53.2\% \\
+    Extra trees              & 83.6\% & 97.8\% & 87.3\% & 55.8\% & 46.4\% \\
+    MLP$^5$                  & 81.7\% & 95.4\% & 79.6\% & 58.0\% & 46.3\% \\
+    TCN$^5$                  & 81.3\% & 88.3\% & 77.2\% & 40.7\% & 33.1\% \\
+    Logistic regression      & 77.0\% & 87.6\% & 80.5\% & 59.6\% & 47.2\% \\
+    LSTM$^5$                 & 87.9\% & 91.2\% & 74.3\% & 62.8\% & 49.8\% \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-The forest's results hold. The LSTM's advantage at back foot contact shrinks from
+With no retraining, the six models other than the LSTM find each contact at nearly
+the same rate on every frame as on sampled frames (a change of at most 1.2
+points), so the LSTM is the only model that Table~\ref{tab:models_perframe} and
+Figure~\ref{fig:modelevents} misjudge. Retrained on every frame, the LSTM's advantage at back foot contact shrinks from
 21 points to 2.8, with a 95\% interval over bowlers of $-12.4$ to $+19.0$, so it
 may be nothing.
 
@@ -585,10 +635,49 @@ foot contact, a choice made after seeing the results, gives 58.1\% against 53.9\
 for the original forest. That gain of 4.1 points ($-9.9$ to $+19.5$) is also
 within chance.
 
-The other five models see at most seven frames either side, too few to count 12,
-but they were not re-tested, so their rows describe the sampled frames only.
+No retrained model reliably beats the original forest on either contact. Gradient
+boosting was first run once; four more seeds were added after its first result, because
+its back foot contact rate differed from the published run.
 
-Compute cost differs by more than an order of magnitude and is worth recording:
+\paragraph{How to avoid the leak.} Leakage is a common cause of inflated results in
+applied machine learning~\cite{kapoor2023}. This form disappears if the start of
+each training window is shifted at random, as Kidzi\'nski et
+al.~\cite{kidzinski2019} do for walking, or if every frame is kept.
+
+\subsection{Would more bowlers help?}
+\label{sec:curve}
+
+We repeated the every-frame test with models trained on only 6, 12 or 18 of the 23
+available bowlers. Each number of bowlers was drawn at random three times, with
+the same draws for every model.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Events within 3 frames when training on fewer bowlers, tested on every
+  frame. 6--18 bowlers: mean of three draws. 23 bowlers: five seeds for the LSTM and
+  TCN, one for the forest.}
+  \label{tab:curve}
+  \begin{tabular}{lrrrrrr}
+    \toprule
+     & \multicolumn{3}{c}{Front foot contact} & \multicolumn{3}{c}{Back foot contact} \\
+    Bowlers & Forest & LSTM & TCN & Forest & LSTM & TCN \\
+    \midrule
+    6  & 87.3\% & 69.4\% & 73.0\% & 50.6\% & 47.3\% & 40.9\% \\
+    12 & 90.1\% & 76.0\% & 72.4\% & 53.1\% & 51.4\% & 42.6\% \\
+    18 & 91.1\% & 79.4\% & 76.0\% & 57.3\% & 59.8\% & 44.8\% \\
+    23 & 92.5\% & 74.3\% & 77.2\% & 59.9\% & 62.8\% & 40.7\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+From 6 to 23 bowlers, back foot contact rises by 9.4 points for the forest (95\%
+interval $+3.7$ to $+14.9$) and by 15.5 for the LSTM ($+3.4$ to $+28.4$), so both
+would probably gain from more bowlers. The LSTM's gap to the forest at front foot
+contact does not close (a change of $-0.3$ points, $-11.5$ to $+10.9$), and the TCN
+shows no reliable gain at either contact. We see no sign that more bowlers alone
+would put a sequence model on these pose features ahead of the forest.
+
+\paragraph{Compute cost.} Training time differs by more than an order of magnitude and is worth recording:
 extremely randomised trees reached 0.847 in 236\,s where the random forest
 reached 0.852 in 5{,}052\,s, and gradient boosting beat the forest outright in
 a sixth of its time.
@@ -837,23 +926,30 @@ earlier instant reads larger (by a median of $5.6^\circ$ across our
 deliveries), which can move a borderline bowler into the flexor class.
 Beyond that, two readings remain open. Either club bowlers genuinely do not
 brace and extend as professionals do, or our measurement systematically
-compresses extension. We cannot distinguish them with the present data, and
-prefer to say so.
+compresses extension. We cannot fully distinguish them with the present data, and
+prefer to say so. One possible cause can be bounded. The knee angle is a projection
+onto the image plane, so a camera that is not exactly side-on changes it. Treating
+each measured leg as a true side view and turning the camera, a $20^\circ$
+misalignment changes the knee angle at release by $1.5^\circ$ on average and
+$30^\circ$ by $3.3^\circ$, against a difference from elite of $23.2^\circ$. Camera
+alignment alone therefore does not explain the difference. The check does not cover a leg
+that itself leaves the plane of motion, or pose error.
 
 \subsection{Limitations}
 \label{sec:limits}
 
 \paragraph{Ground truth is human annotation.} The reference marks were made by
-one annotator, who is also an author. Published inter-annotator limits of
-agreement on analogous gait events~\cite{gait2022} provide context, but an
-independent second annotation of a random subset is required before these
-figures should be treated as validated, and is the first item of future work.
+one annotator, who is also an author. A second annotator agrees closely on 60 clips
+(Section~\ref{sec:agree}), but is also an author and one of the bowlers, so two
+unrelated annotators might agree less.
 
 \paragraph{Measurement accuracy is not validated.} We report that measurements
 at detected instants are \emph{repeatable}, not that they are accurate in an
 absolute sense. A multi-camera markerless system recorded $17.61 \pm
 7.72^\circ$ RMSE on cricket bowling~\cite{abraham2025}; a single-camera 2D
-pipeline should not be assumed to do better. The comparison with
+pipeline should not be assumed to do better. In walking, the random error of 2D
+hip and knee angles was twice as large on the side away from the
+camera~\cite{wade2023}. The comparison with
 Worthington is cross-study---different cohort, equipment and conventions---and
 agreement indicates consistency, not accuracy.
 
@@ -892,13 +988,12 @@ enabling idea is to train on phases and recover events from block edges; the
 enabling engineering is normalisation to the bowler's own torso, which makes
 camera geometry irrelevant.
 
-Back foot contact remains the weak result at 59.0\%, and we have argued this is
-a property of an event that rolls rather than arrives---supported both by the
-ordering of our own three events and by published human annotation agreement on
-analogous gait events. Neither a bidirectional LSTM nor a hybrid improved on it
+Back foot contact remains the weak result at 59.0\%. Two people agree on it within 3
+frames on 98.3\% of clips, so it can be seen in the video and there is room to
+improve. Neither a bidirectional LSTM nor a hybrid improved on it
 reliably once a leak from frame sampling was removed
-(Section~\ref{sec:leak}). More bowlers and a second annotator are the natural
-next steps.
+(Section~\ref{sec:leak}). A network that sees the pixels around the foot, already
+trained on larger video sets, is the natural next step.
 
 Finally, this work is as notable for what it declines to claim. The technique
 factor most consistently linked to lower-back injury is a transverse-plane
@@ -969,6 +1064,12 @@ illegal cricket bowling action,''
 \emph{Measurement Science and Technology}, vol.~36, art.~105418, 2025,
 doi:10.1088/1361-6501/ae0ba2.
 
+\bibitem{qureshi2026}
+M.~D.~A.~Qureshi, Y.~Mahmood, S.~F.~Ali, E.~H.~Dar, and A.~Alvi,
+``From appearance to motion: a confound-aware, pose-based framework for
+front-foot no-ball detection in grassroots cricket,''
+arXiv:2612.13816, 2026.
+
 \bibitem{jayaweerage2024}
 I.~Jayaweerage, K.~Rajamanthri, A.~Kothalawala, N.~Gunawardana, A.~Induranga,
 P.~Weerakkody, K.~Maduwantha, and S.~Kumara,
@@ -983,6 +1084,22 @@ S.~Aryal,
 ``Deep learning for sports video event detection: tasks, datasets, methods,
 and challenges,''
 arXiv:2505.03991, 2025.
+
+\bibitem{kapoor2023}
+S.~Kapoor and A.~Narayanan. Leakage and the reproducibility crisis in
+machine-learning-based science. \emph{Patterns}, 4(9):100804, 2023.
+doi:10.1016/j.patter.2023.100804.
+
+\bibitem{kidzinski2019}
+\L.~Kidzi\'nski, S.~Delp, and M.~Schwartz, ``Automatic real-time gait event
+detection in children using deep neural networks,'' \emph{PLOS ONE}, vol.~14,
+no.~1, art.~e0211466, 2019, doi:~10.1371/journal.pone.0211466.
+
+\bibitem{wade2023}
+L.~Wade, L.~Needham, M.~Evans, P.~McGuigan, S.~Colyer, D.~Cosker, and
+J.~Bilzon, ``Examination of 2D frontal and sagittal markerless motion capture:
+implications for markerless applications,'' \emph{PLOS ONE}, vol.~18, no.~11,
+art.~e0293917, 2023, doi:~10.1371/journal.pone.0293917.
 
 \bibitem{gait2022}
 J.~Wu, H.~Maurenbrecher, A.~Schaer, B.~Becsek, C.~Awai~Easthope,
@@ -1009,7 +1126,7 @@ doi:10.3389/fnins.2022.976594.
   CS24B1046 & Vallipalli Lokesh Kumar & Implemented the event extraction and
     the kinematic measurement pipeline. \\[3pt]
   CS24B1069 & Bellala Parthasaradhi & Built the web application; conducted
-    the literature review. \\
+    the literature review; made the second annotation of 60 clips. \\
   \bottomrule
 \end{tabular}
 

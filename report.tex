@@ -64,10 +64,13 @@ own definition; plant angle agrees to within 0.1 standard deviations, while the
 remaining variables describe a single coherent pattern of a short stride and a
 front leg that collapses rather than braces.
 
-We also report a result about evaluation itself: across seven models, the
-per-frame ranking and the event ranking disagree, and a bidirectional LSTM
-that leads per-frame accuracy by five points, mostly on frames outside the
-delivery, is the worst model tested at locating front foot contact.
+We also report two results about evaluation itself. Per-frame accuracy and
+event accuracy rank models differently: a bidirectional LSTM has the higher
+frame accuracy but finds front foot contact far less often than the forest. And
+keeping every frame only near events leaks the event's position to a model that
+reads the whole sequence: the LSTM's apparent 79.9\% on back foot contact fell to
+62.8\% once it was retrained and tested on every frame, while the forest's rates
+held.
 
 \section{Introduction}
 
@@ -232,7 +235,11 @@ anchoring the uncertain boundaries against a confident one.
 
 Those five marks were expanded into a per-frame phase label following the
 phase definitions of Worthington~\cite{worthington2010}, yielding 35{,}466
-labelled frames. Figure~\ref{fig:balance} shows the distribution.
+labelled frames. Figure~\ref{fig:balance} shows the distribution. Not every frame
+was kept. Both contact phases, and every frame within 12 frames of a mark, are
+complete; elsewhere one run-up frame in 30, one follow-through frame in 12 and
+one frame in 40 outside the delivery were kept, because those phases are long and
+repetitive. Section~\ref{sec:leak} tests what this sampling does to the results.
 
 \begin{figure}[H]
   \centering
@@ -476,9 +483,8 @@ two blocks with a gap has no single edge to read---so reducing it is worth more
 than the per-frame accuracy gain suggests.
 
 The back foot contact gain (51.1\% to 59.0\%) is the largest of the three
-events, which is consistent with the account in Section~\ref{sec:disagree}: the
-diffuse event benefits most from temporal context, and $\pm5$ frames is the
-smallest amount of context that helps it.
+events, which is what we would expect of an event that has no single distinguishing
+frame and has to be judged from motion.
 
 \subsection{Model comparison}
 \label{sec:models}
@@ -498,7 +504,8 @@ imposed afterwards.
   \centering
   \includegraphics[width=0.82\textwidth]{fig3_models_perframe.png}
   \caption{Per-frame accuracy and macro F1, leave-one-bowler-out. Exact
-  values are in Table~\ref{tab:models_perframe}.}
+  values are in Table~\ref{tab:models_perframe}. The LSTM's bar is inflated by
+  frame sampling (Section~\ref{sec:leak}).}
   \label{fig:perframe}
 \end{figure}
 
@@ -511,30 +518,75 @@ imposed afterwards.
   \centering
   \includegraphics[width=0.82\textwidth]{fig4_models_events.png}
   \caption{Event detection within 3 frames, by model, as a share of all 268
-  deliveries. Compare the ordering here with Figure~\ref{fig:perframe}.}
+  deliveries. Compare the ordering here with Figure~\ref{fig:perframe}. The
+  LSTM's back foot contact bar is inflated by frame sampling
+  (Section~\ref{sec:leak}).}
   \label{fig:modelevents}
 \end{figure}
 
-The two rankings do not agree. The bidirectional LSTM leads per-frame accuracy
-by more than five points (0.915 against 0.863 for the next best) yet is
-\textbf{the worst of all seven models at front foot contact}, at 72.8\% against
-the forest's 91.8\%---while simultaneously being by far the best at back foot
-contact, at 79.9\% against 59.0\%.
+On the sampled frames the bidirectional LSTM appears to lead per-frame accuracy
+by more than five points (0.915 against 0.863 for the next best) and back foot
+contact by more than twenty (79.9\% against 59.0\%), while being \textbf{the worst
+of all seven models at front foot contact}, at 72.8\% against the forest's
+91.8\%. Section~\ref{sec:leak} shows that the back foot contact lead is not real.
 
-Both halves of that trade have the same explanation. Back foot contact is
-diffuse: the foot rolls, no single frame is distinguished, and the instant must
-be inferred from the rhythm of the whole stride, which is exactly what
-long-range bidirectional context supplies. Front foot contact is sharp: the
-braking signature is local, a window of $\pm 5$ frames already captures it, and
-smoothing over a long context blurs the boundary.
+The disagreement between the two rankings is real. Tested on every frame, a
+retrained LSTM still has the higher frame accuracy (87.9\% against 81.2\% for the
+forest) and still finds front foot contact far less often (74.3\% against
+92.5\%). Per-frame accuracy is therefore not a safe way to choose a model for
+this task.
 
-We further caution that the LSTM's per-frame advantage is partly an artefact.
-Its largest per-class gain is on the \texttt{none} class (F1 0.892 against
-0.623 for the forest), which denotes frames outside the delivery. Those are
-determined largely by where each clip was trimmed, and a model reading the
-whole sequence can learn clip position rather than biomechanics. This cannot
-affect the event results, which read only the two contact-phase blocks, but it
-does mean the 0.915 figure should not be quoted as a capability.
+\subsection{Frame sampling leaks event position}
+\label{sec:leak}
+
+Sampling is dense from 12 frames before back foot contact and sparse before
+that. A model that reads the whole sequence can therefore find the contact by
+counting from the point where the density changes, without reading the body at
+all. An earlier version of this report said that this kind of artefact could not
+affect the event results. That was wrong.
+
+\paragraph{Test for counting.} We moved the start of dense sampling at test time
+only, leaving the bowler's movement unchanged. With 6, 12 and 24 dense frames
+before back foot contact, the LSTM's mean error was $+3.5$, $+0.1$ and $-3.5$
+frames: its answer follows the sampling. The forest's mean error stayed within
+0.4 frames.
+
+\paragraph{Re-test on every frame.} We then ran pose estimation on every frame of
+every clip, which leaves no sampling pattern, and repeated the
+leave-one-bowler-out evaluation. One clip was lost because the pose followed a
+bystander, leaving 267 deliveries.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Re-test on every frame, 267 deliveries: mean per-clip frame accuracy,
+  and events within 3 frames. The last three rows average five random seeds.}
+  \label{tab:leak}
+  \begin{tabular}{lrrrrr}
+    \toprule
+    Model (training frames) & Accuracy & Release & FFC & BFC & Both contacts \\
+    \midrule
+    Random forest (sampled) & 81.2\% & 98.9\% & 92.5\% & 59.9\% & 53.9\% \\
+    LSTM (sampled)          & 52.4\% & 89.0\% & 71.5\% & 45.5\% & 33.3\% \\
+    LSTM (every frame)      & 87.9\% & 91.2\% & 74.3\% & 62.8\% & 49.8\% \\
+    Forest (every-frame features) & 83.3\% & 97.1\% & 90.3\% & 57.5\% & 49.6\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The forest's results hold. The LSTM's advantage at back foot contact shrinks from
+21 points to 2.8, with a 95\% interval over bowlers of $-12.4$ to $+19.0$, so it
+may be nothing.
+
+\paragraph{A hybrid shows no reliable gain.} We also tested choosing the better model for
+each event, using the other bowlers only to choose. Both contacts were found on
+45.9\% of deliveries against 49.6\% for the forest trained on the same features, a
+difference of $-3.7$ points ($-13.0$ to $+6.2$). Always using the LSTM for back
+foot contact, a choice made after seeing the results, gives 58.1\% against 53.9\%
+for the original forest. That gain of 4.1 points ($-9.9$ to $+19.5$) is also
+within chance.
+
+The other five models see at most seven frames either side, too few to count 12,
+but they were not re-tested, so their rows describe the sampled frames only.
 
 Compute cost differs by more than an order of magnitude and is worth recording:
 extremely randomised trees reached 0.847 in 236\,s where the random forest
@@ -843,10 +895,10 @@ camera geometry irrelevant.
 Back foot contact remains the weak result at 59.0\%, and we have argued this is
 a property of an event that rolls rather than arrives---supported both by the
 ordering of our own three events and by published human annotation agreement on
-analogous gait events. The bidirectional LSTM's performance there, 79.9\%
-against 59.0\%, suggests long-range temporal context is the right remedy, and a
-hybrid that uses sequence context for the diffuse event and local context for
-the sharp one is the natural next step.
+analogous gait events. Neither a bidirectional LSTM nor a hybrid improved on it
+reliably once a leak from frame sampling was removed
+(Section~\ref{sec:leak}). More bowlers and a second annotator are the natural
+next steps.
 
 Finally, this work is as notable for what it declines to claim. The technique
 factor most consistently linked to lower-back injury is a transverse-plane

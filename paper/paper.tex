@@ -39,9 +39,11 @@ camera calibration, and temporal window stacking supplies motion context. On
 268 deliveries from 24 bowlers under leave-one-bowler-out cross-validation, a
 random forest locates ball release within 3 frames (25\,ms) on 98.5\% of
 deliveries, with a mean error of 6.3\,ms, and FFC on 91.8\%. BFC, an event where
-the foot rolls rather than lands, reaches 59.0\%. Across seven models,
-per-frame accuracy and event accuracy rank models differently: a bidirectional
-LSTM that leads per-frame accuracy is the worst at FFC and the best at BFC.
+the foot rolls rather than lands, reaches 59.0\%. We also
+report an evaluation hazard. Keeping every frame only near events let a
+bidirectional LSTM infer BFC from where the dense sampling began: its apparent
+79.9\% fell to 62.8\% once it was retrained and tested on every frame, while the
+forest's rates held.
 Eight kinematic variables measured at the detected instants on 262 legal
 deliveries are compared with published elite values. The largest differences, a
 stride 3.1 elite standard deviations short and a front knee that stays flexed at
@@ -86,8 +88,9 @@ contributions are:
   \item temporal window stacking, which cuts fragmented phase blocks from 25
         to 4 and raises the rate at which both contacts are found by ten
         percentage points;
-  \item a leave-one-bowler-out evaluation on 24 bowlers showing that
-        per-frame accuracy and event accuracy rank models differently;
+  \item a leave-one-bowler-out evaluation on 24 bowlers, with a demonstration
+        that event-centred frame sampling leaks event position to a sequence
+        model;
   \item a sensitivity analysis of what event timing error costs each
         kinematic measurement, and an explicit statement of what one side-on
         camera cannot recover.
@@ -147,7 +150,10 @@ Five boundary frames were marked per delivery with a purpose-built tool
 (run-up start, BFC, FFC, release, end of follow-through), working backwards
 from release, the most visually certain instant. These were expanded into
 per-frame phase labels following Worthington~\cite{worthington2010}, giving
-35{,}466 labelled frames.
+35{,}466 labelled frames. Every frame is kept in both contact phases and within
+12 frames of a mark; elsewhere one run-up frame in 30, one follow-through frame
+in 12 and one other frame in 40 is kept. Section~\ref{sec:leak} tests what this
+sampling does to the results.
 
 % =====================================================================
 \section{Method}
@@ -247,7 +253,7 @@ which we do not detect.
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=0.8\columnwidth]{fig2_tolerance.png}
+  \includegraphics[width=0.66\columnwidth]{fig2_tolerance.png}
   \caption{Event detection rate against tolerance. The curves separate in the
   order release, FFC, BFC, which is the order of how sharply each event is
   defined in the video.}
@@ -298,8 +304,9 @@ event, gains most.
 
 \begin{table}[t]
   \centering
-  \caption{Seven models on identical folds: per-frame accuracy and macro F1, and
-  event detection within 3 frames as a share of 268 deliveries.}
+  \caption{Seven models on identical folds, sampled frames: per-frame accuracy
+  and macro F1, and event detection within 3 frames as a share of 268
+  deliveries. $^\dagger$Inflated by frame sampling; see Table~\ref{tab:leak}.}
   \label{tab:models}
   \footnotesize
   \setlength{\tabcolsep}{4pt}
@@ -307,28 +314,64 @@ event, gains most.
     \toprule
     Model & Acc. & F1 & Release & FFC & BFC \\
     \midrule
-    Bidirectional LSTM & \textbf{0.915} & \textbf{0.909} & 97.4\% & 72.8\% & \textbf{79.9\%} \\
-    Gradient boosting  & 0.863 & 0.844 & \textbf{98.5\%} & 91.0\% & 59.0\% \\
-    Random forest      & 0.852 & 0.831 & \textbf{98.5\%} & \textbf{91.8\%} & 59.0\% \\
+    Bidirectional LSTM$^\dagger$ & 0.915 & 0.909 & 97.4\% & 72.8\% & 79.9\% \\
+    Gradient boosting  & \textbf{0.863} & \textbf{0.844} & \textbf{98.5\%} & 91.0\% & \textbf{59.0\%} \\
+    Random forest      & 0.852 & 0.831 & \textbf{98.5\%} & \textbf{91.8\%} & \textbf{59.0\%} \\
     Extra trees        & 0.847 & 0.827 & \textbf{98.5\%} & 84.7\% & 58.2\% \\
-    MLP                & 0.843 & 0.822 & 96.3\% & 83.2\% & 59.0\% \\
+    MLP                & 0.843 & 0.822 & 96.3\% & 83.2\% & \textbf{59.0\%} \\
     TCN                & 0.833 & 0.820 & 88.4\% & 82.1\% & 49.6\% \\
     Logistic regression& 0.816 & 0.806 & 88.1\% & 80.6\% & 53.4\% \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-Table~\ref{tab:models} compares seven models. The two rankings disagree. The
-bidirectional LSTM leads per-frame accuracy by five points yet is the worst
-model at FFC (72.8\% against 91.8\% for the forest), while being by far the best
-at BFC (79.9\% against 59.0\%). Both halves have one explanation. BFC is
-diffuse and must be inferred from the rhythm of the whole stride, which
-long-range bidirectional context supplies; FFC is sharp, a $\pm5$-frame window
-already captures its braking signature, and long-range smoothing blurs the
-edge. Much of the LSTM's per-frame lead is on the \texttt{none} class (F1 0.892
-against 0.623), frames outside the delivery that depend largely on where each
-clip was trimmed, so that figure should not be read as a capability. Per-frame
-accuracy is therefore not a safe proxy for model selection in event spotting.
+Table~\ref{tab:models} compares seven models on the sampled frames. The LSTM
+appears to lead per-frame accuracy and BFC by wide margins while being the worst
+at FFC. Section~\ref{sec:leak} shows that the BFC lead is not real. The disagreement
+between the rankings is real: on every frame, a retrained LSTM still has the
+higher frame accuracy (87.9\% against 81.2\% for the forest) and still finds FFC
+far less often (74.3\% against 92.5\%). Per-frame accuracy is therefore not a
+safe proxy for model selection in event spotting.
+
+\subsection{Frame sampling leaks event position}
+\label{sec:leak}
+
+\begin{table}[t]
+  \centering
+  \caption{Re-test on every frame, 267 deliveries: mean per-clip frame accuracy
+  and events within 3 frames. LSTM rows average five seeds.}
+  \label{tab:leak}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{lrrrrr}
+    \toprule
+    Model (training frames) & Acc. & Release & FFC & BFC & Both \\
+    \midrule
+    Forest (sampled) & 81.2\% & 98.9\% & 92.5\% & 59.9\% & 53.9\% \\
+    LSTM (sampled)   & 52.4\% & 89.0\% & 71.5\% & 45.5\% & 33.3\% \\
+    LSTM (every)     & 87.9\% & 91.2\% & 74.3\% & 62.8\% & 49.8\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Because sampling is dense from 12 frames before BFC, a model that reads the
+whole sequence can find BFC by counting from the change in density. To test
+this we moved the start of dense sampling at test time only, leaving the
+movement unchanged. With 6, 12 and 24 dense frames before BFC, the LSTM's mean
+BFC error was $+3.5$, $+0.1$ and $-3.5$ frames: its answer follows the sampling.
+The forest's mean error stayed within 0.4 frames.
+
+We then ran pose estimation on every frame and repeated the evaluation
+(Table~\ref{tab:leak}). One clip was lost because pose followed a bystander. The
+forest's rates hold. The LSTM's BFC advantage shrinks to 2.8 points, with a 95\%
+interval over bowlers of $-12.4$ to $+19.0$. A hybrid that picks the model for
+each event using the other bowlers only shows no gain: both contacts are found on
+45.9\% of deliveries against 49.6\% for a forest trained on the same every-frame
+features (difference $-3.7$ points, $-13.0$ to $+6.2$). Fixing the LSTM for BFC
+after seeing the results gives 58.1\% against 53.9\% for the original forest
+($+4.1$ points, $-9.9$ to $+19.5$), which is also within chance. The other models
+see at most seven frames either side, too few to count 12, but were not
+re-tested.
 
 \subsection{Kinematics against the elite reference}
 
@@ -360,7 +403,7 @@ accuracy is therefore not a safe proxy for model selection in event spotting.
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=0.8\columnwidth]{fig6_measurements.png}
+  \includegraphics[width=0.66\columnwidth]{fig6_measurements.png}
   \caption{Our kinematics as deviations from the elite mean, in elite standard
   deviations. The bar is our own spread.}
   \label{fig:kin}
@@ -427,10 +470,11 @@ automatically from a single uncalibrated side-on phone camera: release within
 25\,ms on 98.5\% of deliveries and FFC on 91.8\%, with no markers or laboratory.
 The enabling idea is to train on phases and read events from block edges; the
 enabling engineering is normalisation to the bowler's own torso. BFC remains the
-weak event at 59.0\%, and the LSTM's 79.9\% there suggests a hybrid that uses
-long-range context for the diffuse event and local context for the sharp one.
-More broadly, event spotting systems should be selected on event accuracy, not
-per-frame accuracy, because the two can rank models in opposite orders.
+weak event at 59.0\%, and neither an LSTM nor a hybrid improved on it reliably
+once the sampling leak was removed. More broadly, event spotting systems should
+be selected on event accuracy, not per-frame accuracy, and sequence models
+should be tested on every frame, because event-centred sampling can tell them
+where the event is.
 
 \section*{Acknowledgment}
 

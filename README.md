@@ -23,17 +23,23 @@ measurements are geometry at those frames.
 
 Validated leave-one-bowler-out across 24 bowlers, so every number below comes
 from a model that never saw that bowler during training. Rates are shares of
-all 268 deliveries: a clip that yields no phase block counts as a failure, not
-as a missing value.
+267 deliveries, scored on every frame and averaged over five training runs: a
+clip that yields no phase block counts as a failure, not as a missing value.
 
 | | within 3 frames of a hand mark |
 |---|---|
-| ball release | 98.5% |
-| front foot contact | 91.8% |
-| back foot contact | 59.0% |
+| ball release | 97.5% |
+| front foot contact | 96.0% |
+| back foot contact | 79.6% |
 
-Mean absolute timing error is 0.76 frames (6.3 ms) for ball release and 1.53
-frames (12.7 ms) for front foot contact.
+Mean absolute timing error is 0.78 frames (6.5 ms) for ball release, 1.05
+frames (8.8 ms) for front foot contact and 2.26 frames (18.8 ms) for back foot
+contact.
+
+The model uses 16 whole-body features and 24 foot columns (ankle, heel and toe of
+both feet, `scripts/foot_features.py`). Without the foot columns, back foot
+contact was right on 59.9% of the same deliveries. The report's main tables
+describe that earlier 16-feature model.
 
 Plant angle, measured to Worthington's own definition, reproduces the
 laboratory value almost exactly: 36.6° against the elite 36.3 ± 3.9.
@@ -41,7 +47,7 @@ laboratory value almost exactly: 36.6° against the elite 36.3 ± 3.9.
 ## Reading a single delivery
 
 The numbers above are validated for the cohort. One clip is a much weaker
-measurement, mostly because back foot contact is right only 59% of the time,
+measurement, mostly because back foot contact is wrong about one time in five,
 so the report guards each delivery:
 
 - **Differences are shown on the body.** Every value more than 1 sd from the
@@ -55,7 +61,7 @@ so the report guards each delivery:
   is reported as a probable detection error, not a finding; two or more values
   past 2 sd together raise a warning naming the likely mis-detected event.
 - **Confidence per measurement**, inherited from the event frames it depends
-  on: back foot contact starts low, and phase fragmentation, an unsure
+  on: back foot contact starts moderate, and phase fragmentation, an unsure
   classifier edge, pose drop-out or hidden legs lower it further.
 - **Several deliveries are averaged.** Upload up to six clips at once; the
   report leads with their mean and spread and leaves implausible values out.
@@ -92,13 +98,14 @@ the visitor's device.
 
 After changing the model, the analysis or the report text, rebuild and check:
 
+    py -3.13 scripts/train_foot_model.py         # retrain the website's forest (needs data/keypoints_all.csv)
     py -3.13 scripts/export_web.py               # forest, reference values, styles -> docs/
     py -3.13 webtest/dump_reference.py   # Python's results on six clips
     node webtest/check_port.mjs          # the port must reproduce them
 
 **How closely the website matches Python.** Fed the same landmarks, the port
 reproduces Python exactly: the forest's probabilities agree to 3e-9 over
-3,000 rows, and on six clips from five bowlers every event, measurement
+1,500 rows, and on six clips from five bowlers every event, measurement
 (within Python's 0.1 rounding), confidence level, warning and explanation is
 identical. Run end to end in Chrome on three of those clips, with the
 browser decoding the video and running MediaPipe itself, all nine events

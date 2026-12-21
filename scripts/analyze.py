@@ -10,7 +10,8 @@ a CSV. At inference there are no labels, so this module runs the whole chain on
 an unseen clip:
 
     MediaPipe over every frame
-      -> the sixteen per-frame features, identical to make_features.py
+      -> the sixteen per-frame features, identical to make_features.py,
+         and the twenty-four foot columns of foot_features.py
       -> window stacking, identical to stack_windows.py
       -> the saved forest predicts a phase per frame
       -> phase blocks give back foot contact, front foot contact, release
@@ -35,6 +36,8 @@ try:
 except ImportError:
     sys.exit("pip install opencv-python joblib")
 
+import foot_features
+
 NOSE = 0
 L_SH, R_SH = 11, 12
 L_EL, R_EL = 13, 14
@@ -47,6 +50,7 @@ FEATURE_NAMES = ["knee_lead","knee_trail","elbow_high","elbow_low",
                  "ankle_sep_x","ankle_diff_y","low_ankle_y","high_ankle_y",
                  "trunk_lean","arm_high_elev","arm_low_elev","wrist_high_vs_head",
                  "shoulder_width","hip_width","shoulder_hip_offset","lead_ankle_fwd"]
+FEATURE_NAMES += foot_features.NAMES
 
 # Worthington (2010), elite male fast bowlers. mean, sd.
 REF = {
@@ -125,7 +129,7 @@ def run_pose(path, task="models/pose_landmarker_heavy.task", max_width=1280,
 
 # ----------------------------------------------------------------- features
 def features_for(poses, W, H, min_torso=0.02):
-    """Per-frame features, matching make_features.py exactly."""
+    """Per-frame features: make_features.py's sixteen, then the foot columns."""
     ar = W / H
     # direction of travel from the hip trajectory, so handedness never enters
     fr = [f for f, _ in poses]
@@ -180,6 +184,10 @@ def features_for(poses, W, H, min_torso=0.02):
         if any(math.isnan(v) for v in d.values()):
             continue
         rows.append((f, d, P))          # P kept unflipped-scaled for measurement
+    if len(rows) > 1:
+        feet = foot_features.foot_columns([P for _, _, P in rows])
+        for (_, d, _), q in zip(rows, feet):
+            d.update(zip(foot_features.NAMES, q.tolist()))
     return rows, flip
 
 
@@ -278,7 +286,7 @@ def extract_events(frames, labels, prob, phases, smooth=9, info=None):
 #                 the same warning: a coherent set of extremes is the
 #                 signature of wrong event frames.
 #   confidence    each measurement inherits the reliability of the event
-#                 frames it is computed at. Back foot contact starts low (59%
+#                 frames it is computed at. Back foot contact starts moderate (80%
 #                 within 3 frames in validation); a fragmented phase block, an
 #                 unsure classifier edge, pose drop-out or hidden legs lower it.
 #   explanation   rule-based, citation-bound text. It says how a value differs
@@ -317,10 +325,11 @@ EVENT_DEPS = {
 }
 EVENT_NAME = {"bfc": "back foot contact", "ffc": "front foot contact",
               "release": "ball release"}
-# leave-one-bowler-out share of deliveries within 3 frames of a hand mark
-EVENT_HIT_RATE = {"bfc": 59.0, "ffc": 91.8, "release": 98.5}
+# leave-one-bowler-out share of deliveries within 3 frames of a hand mark,
+# every frame of 267 clips, mean of five runs (experiments/leak_test/feet_test.py)
+EVENT_HIT_RATE = {"bfc": 79.6, "ffc": 96.0, "release": 97.5}
 # starting confidence from those rates: 2 high, 1 moderate, 0 low
-EVENT_BASE = {"bfc": 0, "ffc": 2, "release": 2}
+EVENT_BASE = {"bfc": 1, "ffc": 2, "release": 2}
 LEVELS = ["low", "moderate", "high"]
 
 IMPLAUSIBLE_SD = 3.0
@@ -393,7 +402,7 @@ def event_quality(st, ev, checked=False):
         reasons = []
         if e == "bfc":
             reasons.append(f"back foot contact is found within 3 frames on "
-                           f"only {EVENT_HIT_RATE['bfc']:.0f}% of clips")
+                           f"about {EVENT_HIT_RATE['bfc']:.0f}% of clips")
         if abs(frames[i] - f) > 0:
             lvl -= 1
             reasons.append("no pose on that exact frame")

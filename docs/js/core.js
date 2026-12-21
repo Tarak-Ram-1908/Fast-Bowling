@@ -114,7 +114,35 @@ export function featuresFor(poses, W, H, minTorso = 0.02) {
     if (Object.values(d).some(v => Number.isNaN(v))) continue;
     rows.push({ f, d, P });                  // P: scaled and flipped, for measuring
   }
+  if (rows.length > 1) footColumns(rows);
   return { rows, flip };
+}
+
+// ankle, heel and toe of both feet, as foot_features.py
+const LEFT_FOOT = [27, 29, 31], RIGHT_FOOT = [28, 30, 32];
+const FOOT_NAMES = ["front", "back"].flatMap(s => ["ankle", "heel", "toe"].map(p => `ft_${s}_${p}`));
+function percentile(a, q) {                  // linear interpolation, as numpy
+  const s = Float64Array.from(a).sort(), x = (s.length - 1) * q / 100, i = Math.floor(x);
+  return i + 1 < s.length ? s[i] + (s[i + 1] - s[i]) * (x - i) : s[i];
+}
+function footColumns(rows) {
+  const n = rows.length;
+  const hips = rows.map(r => mid(r.P[L_HIP], r.P[R_HIP]));
+  const T = percentile(rows.map((r, i) => norm(sub(mid(r.P[L_SH], r.P[R_SH]), hips[i]))), 50);
+  const raw = rows.map(({ P }) => {
+    const l = LEFT_FOOT.map(i => scale(P[i], 1 / T)), r = RIGHT_FOOT.map(i => scale(P[i], 1 / T));
+    return l[0][0] >= r[0][0] ? [...l, ...r] : [...r, ...l];
+  });
+  const ground = percentile(rows.flatMap(({ P }) => [P[31][1] / T, P[32][1] / T]), 95);
+  rows.forEach(({ d }, i) => {
+    const a = Math.max(i - 1, 0), b = Math.min(i + 1, n - 1);
+    FOOT_NAMES.forEach((name, j) => {
+      d[name + "_x"] = raw[i][j][0] - hips[i][0] / T;
+      d[name + "_y"] = raw[i][j][1] - ground;
+      d[name + "_dx"] = (raw[b][j][0] - raw[a][j][0]) / (b - a) * 10;
+      d[name + "_dy"] = (raw[b][j][1] - raw[a][j][1]) / (b - a) * 10;
+    });
+  });
 }
 
 // window stacking, as stack_windows.py
@@ -307,7 +335,7 @@ export function eventQuality(st, ev, M, checked = false) {
     for (let j = 1; j < st.frames.length; j++) if (Math.abs(st.frames[j] - f) < Math.abs(st.frames[i] - f)) i = j;
     let lvl = M.event_base[e];
     const reasons = [];
-    if (e === "bfc") reasons.push(`back foot contact is found within 3 frames on only ${Math.round(M.event_hit_rate.bfc)}% of clips`);
+    if (e === "bfc") reasons.push(`back foot contact is found within 3 frames on about ${Math.round(M.event_hit_rate.bfc)}% of clips`);
     if (Math.abs(st.frames[i] - f) > 0) { lvl--; reasons.push("no pose on that exact frame"); }
     const lo = Math.max(0, i - 3), hi = Math.min(st.frames.length - 1, i + 3);
     let gap = false;

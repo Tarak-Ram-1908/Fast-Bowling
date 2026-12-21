@@ -125,20 +125,16 @@ def main():
     print("style.css and definitions copied into docs/")
 
     # rows to check the browser forest against scikit-learn, from real clips
-    src = os.path.join(ROOT, "data/feat_noab_win.csv")
-    if os.path.exists(src):
-        import csv
+    if os.path.exists(os.path.join(ROOT, "data", "keypoints_all.csv")):
+        import train_foot_model
         rng = np.random.default_rng(0)
-        with open(src, newline="") as fh:
-            rows = list(csv.DictReader(fh))
-        pick = rng.choice(len(rows), size=min(3000, len(rows)), replace=False)
-        X = np.array([[float(rows[i][f]) for f in meta["features"]] for i in pick],
-                     dtype=np.float32)
-        P = model.predict_proba(X)
+        X, _, names, _ = train_foot_model.dataset()
+        assert names == meta["features"], "model and features disagree"
+        X = X[rng.choice(len(X), size=min(1500, len(X)), replace=False)]
         os.makedirs(os.path.join(ROOT, "webtest"), exist_ok=True)
         with open(os.path.join(ROOT, "webtest", "forest_check.json"), "w") as fh:
-            json.dump({"X": X.astype(float).tolist(), "P": P.tolist()}, fh)
-        print(f"forest_check.json: {len(pick)} rows")
+            json.dump({"X": X.astype(float).tolist(), "P": model.predict_proba(X).tolist()}, fh)
+        print(f"forest_check.json: {len(X)} rows")
 
 
 if __name__ == "__main__":

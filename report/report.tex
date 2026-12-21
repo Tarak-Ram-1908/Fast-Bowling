@@ -58,7 +58,9 @@ forest locates ball release within 3 frames
 (25\,ms) on 98.5\% of deliveries with a mean error of 6.3\,ms, and front foot
 contact on 91.8\%. Back foot contact is substantially harder at 59.0\%. Two
 people marking the same 60 clips agree on it within 3 frames on 98.3\%, so this
-limit lies in the model and its pose input, not in the marks. Eight
+limit does not lie in the marks. Adding the heel and toe landmarks, tested on every
+frame, raises it from 59.9\% to 79.6\%, and adding pictures of each foot described by
+a frozen pretrained image network raises it to 87.3\%. Eight
 kinematic variables measured at the detected instants on 262 legal deliveries
 are compared with published elite reference values, each to the reference's
 own definition; plant angle agrees to within 0.1 standard deviations, while the
@@ -122,6 +124,9 @@ side-on clip (Section~\ref{sec:tool}).
   \item An evaluation on 24 bowlers under leave-one-bowler-out
         cross-validation, including the finding that per-frame accuracy and
         event accuracy rank models differently.
+  \item Evidence that back foot contact was limited by what the model knew of the
+        foot: the heel and toe landmarks raise its detection by about 20 points,
+        and pictures of the foot by about 8 more.
   \item An explicit statement of what a single side-on camera cannot recover,
         and why.
 \end{enumerate}
@@ -393,10 +398,11 @@ measurements for every delivery and their average, each compared with the
 elite reference. The whole analysis runs in the visitor's web browser: the
 same MediaPipe pose model, a JavaScript port of the features, random forest,
 event extraction and measurements, so the video never leaves the device and
-no server is needed.
+no server is needed. Its forest also uses the heel and toe columns of
+Section~\ref{sec:feet}, but not yet the foot pictures, which need the image network.
 
 A single clip is a much weaker measurement than the cohort, mostly because
-back foot contact is right only 59\% of the time, so the report guards each
+back foot contact is wrong on about one delivery in five, so the report guards each
 delivery. The three event frames are shown with the detected skeleton and can
 be stepped forwards or backwards and re-measured. Every value is checked
 against our own 262 deliveries: past three cohort standard deviations it is
@@ -676,6 +682,84 @@ would probably gain from more bowlers. The LSTM's gap to the forest at front foo
 contact does not close (a change of $-0.3$ points, $-11.5$ to $+10.9$), and the TCN
 shows no reliable gain at either contact. We see no sign that more bowlers alone
 would put a sequence model on these pose features ahead of the forest.
+
+\subsection{Adding the heel and toe, then pictures of the foot}
+\label{sec:feet}
+
+The 16 features know the foot only by its ankle, but a foot lands on its heel or
+toe while the ankle is still off the ground. MediaPipe already gives both points, so
+we added 24 columns. For the ankle, heel and toe of the front and back foot they
+hold the horizontal position relative to the hips, the height relative to the ground
+line (the 95th percentile of toe height in the clip), and the change in both per
+frame, all in torso lengths. With the same window stacking this gives 560 columns.
+The forest settings, training frames and scoring are those of Table~\ref{tab:leak}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Adding heel and toe landmarks, then foot pictures: random forest, tested on every frame of 267
+  deliveries, events within 3 frames. Rows marked $^5$ average five random seeds.}
+  \label{tab:feet}
+  \begin{tabular}{lrrrr}
+    \toprule
+    Features (training windows) & Release & FFC & BFC & Both contacts \\
+    \midrule
+    16 (sampled frames)            & \textbf{98.9\%} & 92.5\% & 59.9\% & 53.9\% \\
+    16 (every frame)$^5$           & 97.1\% & 90.3\% & 57.5\% & 49.6\% \\
+    16 + 24 foot (every frame)$^5$ & 97.5\% & 96.0\% & 79.6\% & 76.4\% \\
+    16 + 24 foot + pictures$^5$    & 97.5\% & \textbf{97.2\%} & \textbf{87.3\%} & \textbf{84.6\%} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Back foot contact rises by 19.6 points over the original forest (95\% interval over
+bowlers $+11.2$ to $+28.9$), and its mean error falls from 3.84 to 2.26 frames
+(18.8\,ms). Nineteen of the 24 bowlers improve and two get worse. Front foot contact
+gains 3.5 points ($-0.6$ to $+8.2$), and release changes by $-1.3$ points ($-3.7$ to
+$0.0$).
+
+\paragraph{What is still missed.} Four bowlers account for 62\% of the remaining back
+foot errors, and for each of them the model errs in one direction: early for one,
+late for three. For the other 20 bowlers back foot contact is found on 90.6\% of
+deliveries. The limit is now mostly bowlers who land unlike the bowlers the model
+was trained on.
+
+\paragraph{How far to trust this.} These columns were first tried in a simpler test on
+the same clips, and only the forest was given them, so the gain should be confirmed
+on new bowlers. The other tables and figures in this report describe the 16-feature
+forest. Measuring at the new events instead moves no mean in the next section by more
+than $0.8^\circ$ or 0.3 percentage points, so that analysis keeps the original events.
+
+\paragraph{Pictures of the foot.} Landmarks place the heel and toe but do not show
+whether the sole is flat on the ground. In every frame we cut a $112\times112$ picture
+around each foot, centred on the mean of its ankle, heel and toe, 0.9 torso lengths
+wide and mirrored so that every bowler runs the same way. Each picture is described by
+DINOv2-small~\cite{dinov2}, a network pretrained on 142 million images and not
+retrained here, as 384 numbers. For each held-out bowler a logistic regression
+($C=0.001$, fixed before the run) turns the descriptions of both feet at frames $-4$,
+0 and $+4$ into phase probabilities, which are added to the forest's input through the
+same window. The forest is trained on probabilities made for bowlers the regression
+had not seen (the training bowlers split into five groups), so nothing about the
+held-out bowler is used.
+
+Back foot contact rises from 79.6\% to 87.3\% (Table~\ref{tab:feet}; $+7.8$ points,
+95\% interval over bowlers $+0.5$ to $+16.0$), with a gain in each of the five seeds
+(6.7 to 9.7 points). Ten bowlers improve and four get worse, and the mean error falls
+to 1.95 frames (16\,ms). Front foot contact gains 1.1 points (0.0 to $+2.5$) and
+release is unchanged. The four bowlers with most errors rise from 21.9\% to 67.4\%,
+the other 20 from 90.6\% to 91.2\%. On the 59 clips marked twice, back foot contact
+is found on 89.5\% against the first annotator and 86.8\% against the second. The
+pictures alone, read the same way, find it on only 64.8\%, so they help as a second
+view of the foot rather than as a replacement. The lower end of the interval is near
+zero and this design was tried once on these clips, so the gain should be confirmed
+on new bowlers.
+
+\paragraph{A rule that did not carry over.} A hand-written contact rule (the back foot
+back at its own standing height), used only when it agrees with the model within a set
+margin and with every choice made on the other bowlers, lifted back foot contact
+further to 95.6\% in an exploratory test on these clips. On a public walking
+dataset~\cite{kuopio} (858 walks, 17 people), with every choice fixed before scoring,
+it did not help: initial contact was found within 25\,ms on 95.6\% of walks without
+it and 94.9\% with it. We therefore do not count it as a result.
 
 \paragraph{Compute cost.} Training time differs by more than an order of magnitude and is worth recording:
 extremely randomised trees reached 0.847 in 236\,s where the random forest
@@ -988,12 +1072,12 @@ enabling idea is to train on phases and recover events from block edges; the
 enabling engineering is normalisation to the bowler's own torso, which makes
 camera geometry irrelevant.
 
-Back foot contact remains the weak result at 59.0\%. Two people agree on it within 3
-frames on 98.3\% of clips, so it can be seen in the video and there is room to
-improve. Neither a bidirectional LSTM nor a hybrid improved on it
-reliably once a leak from frame sampling was removed
-(Section~\ref{sec:leak}). A network that sees the pixels around the foot, already
-trained on larger video sets, is the natural next step.
+Back foot contact was the weak result at 59.0\%. Neither a bidirectional LSTM nor a
+hybrid improved on it reliably once a leak from frame sampling was removed
+(Section~\ref{sec:leak}). Adding the heel and toe landmarks did, reaching 79.6\%,
+and pictures of the foot described by a frozen pretrained network raised it to 87.3\%
+(Section~\ref{sec:feet}). Two people agree on it within 3 frames on 98.3\% of clips,
+so there is still room to improve, mainly for bowlers who land unlike the rest.
 
 Finally, this work is as notable for what it declines to claim. The technique
 factor most consistently linked to lower-back injury is a transverse-plane
@@ -1107,6 +1191,17 @@ G.~Chatzipirpiridis, O.~Ergeneman, S.~Pan\'e, and B.~J.~Nelson,
 ``Human gait-labeling uncertainty and a hybrid model for gait segmentation,''
 \emph{Frontiers in Neuroscience}, vol.~16, art.~976594, 2022,
 doi:10.3389/fnins.2022.976594.
+
+\bibitem{dinov2}
+M.~Oquab \emph{et al.}, ``DINOv2: Learning robust visual features without
+supervision,'' \emph{Transactions on Machine Learning Research}, 2024,
+arXiv:2304.07193.
+
+\bibitem{kuopio}
+J.~Lavikainen, P.~Vartiainen, L.~Stenroth, P.~Karjalainen, R.~Korhonen,
+M.~Liukkonen, and M.~Mononen, ``Kuopio gait dataset: motion capture, inertial
+measurement and video-based sagittal-plane keypoint data from walking trials,''
+Zenodo, 2024, doi:10.5281/zenodo.10559504.
 
 \end{thebibliography}
 

@@ -2,7 +2,7 @@
 //
 //   node webtest/check_port.mjs
 //
-// 1. The forest: 3000 real feature rows, JavaScript probabilities against
+// 1. The forest: 1500 real feature rows, JavaScript probabilities against
 //    scikit-learn's predict_proba (webtest/forest_check.json).
 // 2. The whole chain: for each clip in webtest/ref/, the SAME MediaPipe
 //    landmarks Python used go through the JavaScript features, forest,

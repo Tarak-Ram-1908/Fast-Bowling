@@ -1,10 +1,11 @@
 """Score E2E-Spot's test predictions the same way as the forest.  Run from the project folder:
-    py -3.13 scripts/e2e_spot/score_e2e.py work/e2e RESULTS [--forest work/feet_img]
+    py -3.13 scripts/e2e_spot/score_e2e.py work/e2e RESULTS [--forest work/feet_img6]
 RESULTS holds fold0 ... fold5, each with the pred-test.<epoch>.score.json.gz that train_e2e.py saved (the notebook copies them).
 Each clip has exactly one of each event, so an event is the frame where its score is highest ("argmax").  Also shown: the best
 ordered triple (back foot before front foot before release).  Correct = within 3 frames of the hand mark, as for the forest.
 With --forest, the forest's five-run results on the same clips are shown beside it, with the change and a 95% interval over
-bowlers.  The forest is tested leave-one-bowler-out (trained on 23 bowlers), E2E-Spot in 6 folds (trained on 17, 3 to pick the epoch)."""
+bowlers.  Use the folder from forest_6fold.py (f6_s*.json): same 6 folds, 20 bowlers for both methods (E2E-Spot trains on 17 of them and
+picks its epoch on 3).  The leave-one-bowler-out folder (img_s*.json, 23 bowlers) also works, but favours the forest."""
 import os, sys, glob, gzip, json, argparse
 import numpy as np, pandas as pd
 ap = argparse.ArgumentParser(); ap.add_argument("e2e"); ap.add_argument("results"); ap.add_argument("--forest"); A = ap.parse_args()
@@ -41,7 +42,7 @@ for n in P: H["E2E-Spot " + n], e = hits(P[n]); show("E2E-Spot " + n, H["E2E-Spo
 if A.forest:
     R = []
     for s in range(5):
-        r = {}; [r.update(json.load(open(p))) for p in glob.glob(f"{A.forest}/img_s{s}_*.json")]; R.append(r)
+        r = {}; [r.update(json.load(open(p))) for p in glob.glob(f"{A.forest}/f6_s{s}_*.json") or glob.glob(f"{A.forest}/img_s{s}_*.json")]; R.append(r)
     R = [r for r in R if r]; hs = [hits({v: r[v]["dense"] for v in V}) for r in R]; H["forest"] = np.mean([h for h, _ in hs], 0)
     show(f"forest, heel/toe + pictures ({len(R)})", H["forest"], np.mean([e for _, e in hs], 0))
     for n in ("E2E-Spot argmax", "E2E-Spot ordered"):

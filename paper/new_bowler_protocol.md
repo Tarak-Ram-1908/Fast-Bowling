@@ -1,0 +1,75 @@
+# New-bowler test: rules written before any new bowler is recorded
+
+Written on 21 December 2026, before recording. Commit this file before the recording session, so its date shows the
+rules came first. Any change after that is listed at the end, with its date and reason.
+
+## Question
+
+Do the gains seen on our 24 bowlers hold for bowlers the models have never seen?
+
+1. **Main question:** does adding foot pictures to the heel/toe forest raise back foot contact (BFC) detection?
+   On the current bowlers it went from 79.6% to 87.3%.
+2. **Second question:** does adding the heel and toe columns to the 16-feature forest raise BFC detection?
+   On the current bowlers it went from 57.5% to 79.6%, both trained on every frame.
+3. **Comparison:** how does E2E-Spot do on the same new clips?
+
+## New data
+
+- 10 to 20 bowlers who are not among the 24, recorded in January 2027. Each bowler (and a parent or guardian, if under 18)
+  signs the consent form before filming.
+- Same setup as before: one phone, side-on, 120 frames a second, landscape, whole delivery from run-up to follow-through
+  in frame, at a similar distance. About 10 deliveries per bowler.
+- A clip is left out only for a reason that can be seen without any model: bowler not fully in frame, the view blocked,
+  another person tracked as the bowler, or the delivery not complete. The reason is written down with
+  `scripts/mark_unusable.py` before any model is run on the new clips.
+
+## Hand marks
+
+- The run-up start, BFC, front foot contact (FFC), release and follow-through end are marked by hand, with the same
+  definitions and tool as before (`scripts/label_events.py`), without seeing any model output.
+- A second person marks at least 30 of the new clips, chosen at random, for the agreement check.
+- The marks are saved and committed before any model is run on the new clips. They are not changed after that.
+
+## Models (all frozen now; none is changed after seeing new data)
+
+All are trained once on the 24 current bowlers (267 clips), with the settings in the paper and in
+`scripts/foot_pictures/`. Pose is MediaPipe with `models/pose_landmarker_heavy.task`, on every frame.
+
+| Name | What it is |
+|---|---|
+| M0 | random forest, 16 body features, trained on every frame |
+| M1 | M0 plus the 24 heel and toe columns |
+| M2 | M1 plus the foot pictures (DINOv2-small, not retrained; logistic regression with C = 0.001) |
+| E | E2E-Spot with its published defaults (RegNet-Y 200MF with GSM, GRU, 50 epochs of 500,000 frames, whole frames 224 pixels high), trained on 21 bowlers; Anirudh, Charan and Lohith pick its best epoch |
+
+The forests are run with seeds 0 to 4, and their results averaged. Events are read from the phase blocks exactly
+as in the paper. For E2E-Spot, each event is the frame where its score is highest.
+
+The contact rule (foot back at its own standing height) is **not** part of this test. If it is tried on the new
+clips, it is reported as exploratory.
+
+## Scoring
+
+- An event is correct if it is within 3 frames (25 ms) of the hand mark. A missing event counts as wrong.
+- The frames scored are the frames with pose features, as for the current clips.
+- **Main result:** BFC rate of M2 minus M1 on the new clips. The 95% interval comes from resampling whole new bowlers
+  (20,000 resamples, seed 0).
+- **Second result:** BFC rate of M1 minus M0, with the same interval.
+- Also reported: FFC, release, both contacts, mean error in frames, each model against the second annotator, E
+  against M2 with the same interval, and results for each bowler.
+
+## What we will call the result
+
+- **Confirmed:** the lower end of the 95% interval of the gain is above zero.
+- **Not confirmed:** otherwise. This is reported as plainly as a confirmed result, in the paper and the report.
+- With 10 to 20 new bowlers the interval will be wide. A gain the size of the pictures gain (about 8 points) may not
+  be confirmed even if it is real, so more new bowlers make a clear answer more likely.
+
+## After the test
+
+The new bowlers may then be added to training for the website and for later work. Anything done after the test
+is reported separately from it, and any further analysis of the new clips is called exploratory.
+
+## Changes after this date
+
+None yet.

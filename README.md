@@ -41,6 +41,11 @@ both feet, `scripts/foot_features.py`). Without the foot columns, back foot
 contact was right on 59.9% of the same deliveries. The report's main tables
 describe that earlier 16-feature model.
 
+Adding a picture of each foot in every frame, described by a pretrained image network
+(DINOv2-small, not retrained), lifts back foot contact further to 87.3% in the same
+test. This is a research result in the paper; the website does not use it yet. See
+`scripts/foot_pictures/`.
+
 Plant angle, measured to Worthington's own definition, reproduces the
 laboratory value almost exactly: 36.6° against the elite 36.3 ± 3.9.
 
@@ -81,7 +86,8 @@ so the report guards each delivery:
 | `paper/` | the research paper draft |
 | `web/`, `webtest/` | the Flask version, and the checks that the website matches Python |
 
-Run every command from the project folder, not from inside `scripts/`.
+Run every command from the project folder, not from inside `scripts/`. The one
+exception is `scripts/foot_pictures/`, whose README explains how to run it.
 
 ## Running it
 

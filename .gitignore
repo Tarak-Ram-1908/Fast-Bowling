@@ -31,6 +31,7 @@ webtest/forest_check.json
 # kept on this computer only: large, private or personal
 archive/
 experiments/
+work/
 for_sir/
 linkedin/
 .claude/

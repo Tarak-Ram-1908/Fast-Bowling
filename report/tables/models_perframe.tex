@@ -1,0 +1,18 @@
+\begin{table}[htbp]
+  \centering
+  \caption{Per-frame phase classification, leave-one-bowler-out. Rows marked $^5$ average five training runs.}
+  \label{tab:models_perframe}
+  \begin{tabular}{lrr}
+    \toprule
+    Model & Accuracy & Macro F1 \\
+    \midrule
+    LSTM$^5$ & 0.914 & 0.907 \\
+    Extra trees & 0.850 & 0.830 \\
+    Forest & 0.853 & 0.833 \\
+    Boosting$^5$ & 0.863 & 0.843 \\
+    Logistic & 0.815 & 0.805 \\
+    MLP$^5$ & 0.844 & 0.824 \\
+    TCN$^5$ & 0.835 & 0.821 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

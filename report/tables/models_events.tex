@@ -1,0 +1,15 @@
+\begin{table}[htbp]
+  \centering
+  \caption{Event detection within 3 frames, by model, as a share of all deliveries (clips where no block was found count as failures). Columns marked $^5$ average five training runs.}
+  \label{tab:models_events}
+  \footnotesize
+  \begin{tabular}{lrrrrrrr}
+    \toprule
+    Event & LSTM$^5$ & Extra trees & Forest & Boosting$^5$ & Logistic & MLP$^5$ & TCN$^5$ \\
+    \midrule
+    Ball release & 95.9\% & 98.5\% & 98.9\% & 98.9\% & 87.2\% & 96.5\% & 90.3\% \\
+    Front-foot contact & 73.5\% & 86.5\% & 92.1\% & 89.8\% & 80.5\% & 81.6\% & 78.0\% \\
+    Back-foot contact & 76.4\% & 58.3\% & 60.9\% & 62.9\% & 53.0\% & 57.0\% & 55.4\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}

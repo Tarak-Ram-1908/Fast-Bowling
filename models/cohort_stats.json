@@ -1,0 +1,66 @@
+{
+  "source": "measurements.csv",
+  "bowlers": 24,
+  "stats": {
+    "front_knee_ffc": {
+      "mean": 168.702,
+      "sd": 10.272,
+      "n": 266
+    },
+    "front_knee_release": {
+      "mean": 143.792,
+      "sd": 18.995,
+      "n": 266
+    },
+    "knee_flexion": {
+      "mean": 28.228,
+      "sd": 14.845,
+      "n": 266
+    },
+    "knee_extension": {
+      "mean": 3.317,
+      "sd": 5.42,
+      "n": 266
+    },
+    "plant_angle": {
+      "mean": 36.631,
+      "sd": 4.585,
+      "n": 266
+    },
+    "foot_strike": {
+      "mean": 6.739,
+      "sd": 13.724,
+      "n": 266
+    },
+    "lean_back_bfc": {
+      "mean": 3.602,
+      "sd": 5.734,
+      "n": 265
+    },
+    "trunk_lean_ffc": {
+      "mean": 7.751,
+      "sd": 6.526,
+      "n": 266
+    },
+    "trunk_lean_release": {
+      "mean": 30.532,
+      "sd": 9.255,
+      "n": 266
+    },
+    "arm_angle_release": {
+      "mean": -13.597,
+      "sd": 13.824,
+      "n": 266
+    },
+    "stride_pct_height": {
+      "mean": 56.342,
+      "sd": 5.426,
+      "n": 266
+    },
+    "release_pct_height": {
+      "mean": 108.102,
+      "sd": 10.501,
+      "n": 266
+    }
+  }
+}

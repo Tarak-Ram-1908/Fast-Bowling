@@ -1,0 +1,15 @@
+\begin{table}[htbp]
+  \centering
+  \caption{Event detection accuracy (forest), leave-one-bowler-out. Rates are out of all 266 deliveries; 'Detected' is how many yielded a phase block at all. 'Error' is the mean absolute timing error, in frames and in milliseconds, over the deliveries detected.}
+  \label{tab:events}
+  \small
+  \begin{tabular}{lrrrrrr}
+    \toprule
+    Event & Detected & Error (fr) & Error (ms) & Within 1 & Within 3 & Within 5 \\
+    \midrule
+    Ball release & 266/266 & 0.73 & 6.1 & 87.2\% & 98.9\% & 100.0\% \\
+    Front-foot contact & 266/266 & 1.52 & 12.6 & 59.0\% & 92.1\% & 98.5\% \\
+    Back-foot contact & 265/266 & 3.54 & 29.5 & 25.9\% & 60.9\% & 80.1\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}

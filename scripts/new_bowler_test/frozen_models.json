@@ -1,0 +1,47 @@
+{
+ "frozen": "2027-01-02T09:57:06+05:30",
+ "trained_on": "266 clips of 24 bowlers, 27933 frames",
+ "versions": {
+  "scikit-learn": "1.8.0",
+  "numpy": "2.3.4",
+  "pandas": "3.0.1",
+  "scipy": "1.17.1",
+  "mediapipe": "1.0.1",
+  "opencv-contrib-python": "5.0.0.93",
+  "torch": "2.10.0",
+  "transformers": "5.3.0"
+ },
+ "models": {
+  "pictures": "676a3b38bd127bd9769ef94d8ae4ac589549c3570f5c9dca1eb9f7522224eda2",
+  "M0_s0": "da1d01f3ec0e39be314582a819f0cedee52f6a8f479d8ff129545fbd7c251196",
+  "M0_s1": "c2679b0eb6d6440da79870c4c16143cd09008f0776a472c75d6dfa34642c118a",
+  "M0_s2": "967adb439c554be6dbde01aeacb9b68423e3d426607d217d49bb9ba403ae279b",
+  "M0_s3": "0065ce013c7b5d9ddffa2875b757a09addd3c92f856e4ad4586f969496f1cd37",
+  "M0_s4": "5d5f90bc7907772c8156d40e756b70794b13ca0255de6f18b8ac6d1b493c8243",
+  "M1_s0": "4b96546e3c040628668715a650813ae74a048d3c8bee8324a696da665541a5ff",
+  "M1_s1": "5b1f0bf52973725be29dba0ba4b87ffb1df8e005aff6986bad11e9ff8925ad44",
+  "M1_s2": "dd1c0674c147d365357c97120ca41c67fc159d1aedda524b0c4403eb9186f6f1",
+  "M1_s3": "d432040833628df7b2c8cc6712e300ecb7d8b70c99581c047111158c7e7ce6cb",
+  "M1_s4": "8ad1e64158a86f682ba457e73c855ac86d82883d3a9bdc18dda1b31fdd006658",
+  "M2_s0": "741a65c422f1bf00be5aa1ac3d439e05d45c96225f17edb5d4cd788b5ab6e748",
+  "M2_s1": "076d5f9301dd365b202a4dc876765802329d2f26cad1dfe9bf7ed674d9958b20",
+  "M2_s2": "d0b94423f05c5d19d92239fb3d4ff79a749c046a232223cac0980c3f2740e696",
+  "M2_s3": "5e9c06a49df294144f6e999488bd626d9fedd22c1d5012c1c0eaf11eccc4f67e",
+  "M2_s4": "3b2891dd7f4e10f87cc21cacb4828fff5cfed4a41875272eb48ad58b9c4d2e88"
+ },
+ "files": {
+  "data/labels.csv": "678b6f80d3ea17dbb66a0aa76c3cd418c7200199c78f3d16ef27f30ae40e9097",
+  "models/pose_landmarker_heavy.task": "64437af838a65d18e5ba7a0d39b465540069bc8aae8308de3e318aad31fcbc7b",
+  "scripts/run_pose.py": "7f37a920aa71fb25530d61e508ce024b26068d17117ade9a679d7713e154a4aa",
+  "scripts/make_features.py": "a0da0666e3bb30ec9de62fefd1185cc52f81232134fb4ab6981914eac8f4fc45",
+  "scripts/extract_events.py": "d88be3043d894941fbfeaf40d884149387315ffcf552dcb93751d8d74aaa983b",
+  "scripts/foot_pictures/hyb.py": "f3b89cdee68a797e6206210f3f7e4010c9b0e63c4db41c2921d413887785797a",
+  "scripts/foot_pictures/feet_test.py": "1f375bb3e76d4760add8d3ca7c6b139a1aac6c3d6d153b81bf8fa9e3a79beb6d",
+  "scripts/foot_pictures/feet_images.py": "bdd3a6a470e0af2eee5bf11bcad3b591fac4e52029d5b503112c822015474e70",
+  "scripts/foot_pictures/feet_img_test.py": "5ba650ec20ae0ad724b5297bb5d53ef4f3e4aad42bfcbbb46c34494dd62d24ce",
+  "scripts/new_bowler_test/common.py": "f64da7e107c5e861c264949ab29dfa73d03b46df3286068c08fe4000d6a9f9ec",
+  "scripts/new_bowler_test/predict.py": "789bb70a5970dcc1cf0923809b7b033262764d7c52396f8a8cb3c684887c3a66",
+  "scripts/new_bowler_test/run_test.py": "fc7230fee705c4a4292e7dedb12a5bfe99294091ead0b317c408b04943ae64fc",
+  "DINOv2-small weights": "ae1e99fcefd534ed978cdeb8326f08030c96e28b7a81ffcbc98a857c84d14be1"
+ }
+}

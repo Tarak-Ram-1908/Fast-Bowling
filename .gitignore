@@ -37,3 +37,6 @@ linkedin/
 .claude/
 presentation/
 keypoints_all.csv
+
+# new-bowler test: videos, pictures and the frozen models
+new_bowlers/

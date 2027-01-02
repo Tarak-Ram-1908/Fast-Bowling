@@ -102,3 +102,17 @@ unchanged.
 - Under "New data", the sentence "Each bowler (and a parent or guardian, if under 18) signs the consent form before
   filming" was replaced by "Every bowler is 18 or older and gives written consent by email before filming". Reason: the
   team decided to record adults only and to collect consent by email instead of on a signed form.
+
+**2 January 2027, second note, before any new bowler was recorded.** The questions, models, scoring and the rule for "confirmed"
+are unchanged.
+
+- Order of the steps. "New data" says a clip is left out before any model is run, but whether another person was tracked as the
+  bowler can only be seen after MediaPipe has found the body points. The order is therefore: (1) hand marks saved and committed;
+  (2) body points found; (3) one picture per clip, with the skeleton drawn at BFC, FFC and release, checked by eye, and clips where
+  another person was tracked left out, with the reason written down and committed; (4) only then M0, M1, M2 and E are run.
+  The other reasons for leaving a clip out are still decided before step 2. A clip where the bowler was tracked badly, or not
+  found, stays in, and its missing events count as wrong.
+- M0, M1 and M2 were trained and frozen on 2 January 2027, 9:57 am. Their SHA-256 fingerprints, and those of the scripts that run the
+  test, are in `scripts/new_bowler_test/frozen_models.json`. E is not trained yet; it will be trained on the 21 current bowlers
+  named above and frozen before it is run on any new clip.
+- The new bowlers are named by codes (N01, N02, ...) in the public files.

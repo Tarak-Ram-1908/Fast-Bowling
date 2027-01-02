@@ -15,6 +15,11 @@ the same clips. These scripts prepare our data in its format, train it on a clou
 Settings are E2E-Spot's published defaults (RegNet-Y 200MF with GSM, GRU, 100-frame clips, 50 epochs of 500,000 frames), with
 whole frames (no crop). Folds and settings are fixed before any result is seen.
 
+One clip (VID20260920093852, an illegal delivery) was removed from our data on 30 December 2026, after folds 0 and 1 were finished
+and fold 2 was part way. Folds 3 to 5 are trained without it (`make_notebook.py --leave-out VID20260920093852`). In the earlier folds
+it was one of the 184 training clips of fold 2, one of the 38 clips that pick fold 0's epoch, and one of fold 1's 42 test clips,
+where it is not scored.
+
 ## Steps
 
 From the project folder (needs `work/dense_feat.csv`, see `scripts/foot_pictures/README.md`):

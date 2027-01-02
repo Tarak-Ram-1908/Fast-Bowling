@@ -31,7 +31,8 @@ for fd in folds:
         S = np.array(s, float); c = clips[v]; assert len(S) == c["num_frames"], v
         P["argmax"][c["file"]] = [int(np.argmax(S[:, j])) + c["first"] for j in (1, 2, 3)]
         P["ordered"][c["file"]] = [int(x) + c["first"] for x in ordered(S)]
-V = sorted(P["argmax"]); print(len(V), "clips scored from", len({clips[k]["bowler"] for k in clips if clips[k]["file"] in V}), "bowlers")
+V = sorted(v for v in P["argmax"] if lab.usable[v] == 1)     # clips left out of our final data are not scored
+print(len(V), "clips scored from", len({clips[k]["bowler"] for k in clips if clips[k]["file"] in V}), "bowlers")
 if not V: sys.exit()
 own = lab.bowler.loc[V].values; g = [np.flatnonzero(own == b) for b in sorted(set(own))]
 J = np.random.default_rng(0).integers(0, len(g), (20000, len(g))); z = np.array([len(i) for i in g])

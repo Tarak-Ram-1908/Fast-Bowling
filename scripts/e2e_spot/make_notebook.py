@@ -1,7 +1,8 @@
-"""Writes scripts/e2e_spot/kaggle_e2e_spot.ipynb.  py -3.13 scripts/e2e_spot/make_notebook.py [--out FILE] [--fold K] [--mode smoke|real] [--stop-after N]"""
+"""Writes scripts/e2e_spot/kaggle_e2e_spot.ipynb.  py -3.13 scripts/e2e_spot/make_notebook.py [--out FILE] [--fold K] [--mode smoke|real] [--stop-after N] [--leave-out CLIP ...]"""
 import json, argparse
 ap = argparse.ArgumentParser(); ap.add_argument("--out", default="scripts/e2e_spot/kaggle_e2e_spot.ipynb"); ap.add_argument("--fold", type=int, default=0)
-ap.add_argument("--mode", default="smoke", choices=["smoke", "real"]); ap.add_argument("--stop-after", type=int, default=0); ap.add_argument("--hours", type=float, default=6.5); O = ap.parse_args()
+ap.add_argument("--mode", default="smoke", choices=["smoke", "real"]); ap.add_argument("--stop-after", type=int, default=0); ap.add_argument("--hours", type=float, default=6.5)
+ap.add_argument("--leave-out", nargs="*", default=[], help="clips taken out of this fold's train, val and test lists"); O = ap.parse_args()
 cells = []
 md = lambda s: cells.append({"cell_type": "markdown", "metadata": {}, "source": s.strip("\n")})
 code = lambda s: cells.append({"cell_type": "code", "metadata": {}, "execution_count": None, "outputs": [], "source": s.strip("\n")})
@@ -27,6 +28,7 @@ NUM_EPOCHS = 50              # E2E-Spot default
 BATCH_SIZE, ACC_GRAD = 8, 1  # if the GPU runs out of memory: 8, 2
 SESSION_HOURS = @HOURS@          # stop cleanly after about this long; the next session carries on from the last finished epoch
 STOP_AFTER = @STOP@               # only for testing the stop: end the session after this many epochs (0 = off)
+LEAVE_OUT = @LEAVE@               # clips taken out of the lists of the folds above (they stay in the uploaded data, unused)
 RESTART_EVERY = 3            # memory use grows a little every epoch, so start a fresh process after this many (it carries on exactly)
 SPOT_COMMIT = "edec4201471beed631bed374bd0b95fcdc8a2f4f"   # E2E-Spot code version used
 """)
@@ -143,6 +145,14 @@ if "E2E_EPOCH_FRAMES" not in t:
 subprocess.run([sys.executable, "-m", "py_compile", p], check=True)
 for d in glob.glob(f"{DATA}/cricket_f*"):
     shutil.copytree(d, f"{SPOT}/data/{os.path.basename(d)}", dirs_exist_ok=True)
+# take out the clips in LEAVE_OUT
+subprocess.run(["chmod", "-R", "u+rwX", f"{SPOT}/data"], check=True)      # copies of Kaggle's input can be read-only
+for k in FOLDS:
+    gone = []
+    for s in ("train", "val", "test"):
+        f = f"{SPOT}/data/cricket_f{k}/{s}.json"; E = json.load(open(f)); keep = [e for e in E if e["video"] not in LEAVE_OUT]
+        gone += [(s, e["video"]) for e in E if e["video"] in LEAVE_OUT]; json.dump(keep, open(f, "w"), indent=1); print(f"fold {k} {s}: {len(E)} clips, {len(keep)} used")
+    print(f"fold {k} left out:", gone); assert sorted(v for _, v in gone) == sorted(LEAVE_OUT)
 # check every labelled clip has all its frames
 bad = []
 for f in glob.glob(f"{SPOT}/data/cricket_f0/*.json"):
@@ -205,7 +215,7 @@ for d in sorted(glob.glob(f"{W}/runs/fold*")):
 shutil.rmtree(SPOT, ignore_errors=True)
 print("Download the results folder (Output tab) and run score_e2e.py on it.")
 """)
-for c in cells: c["source"] = c["source"].replace("@FOLD@", str(O.fold)).replace("@SMOKE@", str(O.mode == "smoke")).replace("@STOP@", str(O.stop_after)).replace("@HOURS@", str(O.hours))
+for c in cells: c["source"] = c["source"].replace("@FOLD@", str(O.fold)).replace("@SMOKE@", str(O.mode == "smoke")).replace("@STOP@", str(O.stop_after)).replace("@HOURS@", str(O.hours)).replace("@LEAVE@", json.dumps(O.leave_out))
 for i, c in enumerate(cells): c["id"] = f"cell{i}"
 nb = {"cells": cells, "metadata": {"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
       "language_info": {"name": "python"}}, "nbformat": 4, "nbformat_minor": 5}
